@@ -46,6 +46,7 @@ export const projectService: Service<"projectService"> = {
   create: (input) => http.post<Project>("/api/projects", { ...input, code: input.code?.trim() || undefined }),
   update: (id, input) => http.put<Project>(`/api/projects/${id}`, { ...input, code: input.code?.trim() || undefined }),
   setStatus: (id, status) => http.patch<Project>(`/api/projects/${id}/status`, { status }),
+  setLocation: (id, location) => http.patch<Project>(`/api/projects/${id}/location`, location),
   remove: (id) => http.delete(`/api/projects/${id}`),
 };
 

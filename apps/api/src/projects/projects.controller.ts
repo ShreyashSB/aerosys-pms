@@ -3,7 +3,7 @@ import { Allow, User, type CurrentUser } from '../auth/current-user.js';
 import { ReadScopeService } from '../auth/read-scope.js';
 import { ProjectScope } from '../auth/project-access.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
-import { ProjectInputSchema, ProjectStatusSchema, type ProjectDto, type ProjectInput } from './projects.dto.js';
+import { ProjectInputSchema, ProjectLocationSchema, ProjectStatusSchema, type ProjectDto, type ProjectInput, type ProjectLocation } from './projects.dto.js';
 import { ProjectsService } from './projects.service.js';
 import { Audit } from '../audit/audit.js';
 
@@ -59,6 +59,18 @@ export class ProjectsController {
     @Body(new ZodValidationPipe(ProjectStatusSchema)) body: { status: ProjectDto['status'] },
   ): Promise<ProjectDto> {
     return this.projects.setStatus(id, body.status);
+  }
+
+  /** PATCH /api/projects/:id/location  { "country": "India", "state": "Maharashtra", "city": "Pune" } */
+  @Allow('project.edit')
+  @ProjectScope('id', 'projects')
+  @Audit('project', { param: 'id' })
+  @Patch(':id/location')
+  setLocation(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(ProjectLocationSchema)) body: ProjectLocation,
+  ): Promise<ProjectDto> {
+    return this.projects.setLocation(id, body);
   }
 
   /** DELETE /api/projects/:id → 204 No Content */

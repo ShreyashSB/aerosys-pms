@@ -14,6 +14,7 @@ import { PROJECT_STATUS } from "@/components/common/StatusBadges";
 import { addDays, todayISO } from "@/lib/dates";
 import { formatINR, formatINRShort, formatPerMd } from "@/lib/format";
 import { ppi } from "@/domain/assumptions";
+import { COUNTRIES, DEFAULT_COUNTRY, findCity, findCountry, findState, suggestCity } from "@/domain/places";
 import type { Department, Project, ProjectStatus } from "@/types/models";
 
 const MANAGER_DEPARTMENTS: Department[] = ["Management", "Projects", "Engineering", "Service"];
@@ -23,6 +24,9 @@ type Values = {
   name: string;
   clientName: string;
   site: string;
+  country: string;
+  state: string;
+  city: string;
   projectType: string;
   workOrderNo: string;
   workOrderDate: string;
@@ -41,11 +45,16 @@ type Values = {
 };
 
 function toValues(p?: Project): Values {
+  // An older project without a city gets one suggested from its site text, for the user to check before saving.
+  const guess = p && !p.city ? suggestCity(p.site) : null;
   return {
     code: p?.code ?? "",
     name: p?.name ?? "",
     clientName: p?.clientName ?? "",
     site: p?.site ?? "",
+    country: guess?.country ?? p?.country ?? DEFAULT_COUNTRY,
+    state: guess?.state ?? p?.state ?? "",
+    city: guess?.city ?? p?.city ?? "",
     projectType: p?.projectType ?? "",
     workOrderNo: p?.workOrderNo ?? "",
     workOrderDate: p?.workOrderDate ?? "",
@@ -70,6 +79,10 @@ function validate(v: Values): Errors<Values> {
   else if (v.name.trim().length < 4) e.name = "Name must be at least 4 characters";
   if (!v.clientName.trim()) e.clientName = "Client is required";
   if (!v.site.trim()) e.site = "Site / location is required";
+  if (!findCountry(v.country)) e.country = "Select a country";
+  if (!v.state) e.state = "Select a state";
+  if (!v.city) e.city = "Select the city so the project shows on the map";
+  else if (!findCity(v.country, v.state, v.city)) e.city = "Select a city from the list";
   if (!v.projectType.trim()) e.projectType = "Select a project type";
   if (v.code.trim().length > 80) e.code = "Keep the project ID under 80 characters";
   if (v.operationalCostPerManDay !== "" && !(Number(v.operationalCostPerManDay) >= 0)) e.operationalCostPerManDay = "Enter a valid amount";
@@ -124,6 +137,9 @@ export function ProjectFormDialog({ open, onOpenChange, project }: { open: boole
       name: vals.name.trim(),
       clientName: vals.clientName.trim(),
       site: vals.site.trim(),
+      country: vals.country,
+      state: vals.state || null,
+      city: vals.city || null,
       projectType: vals.projectType.trim(),
       workOrderNo: vals.workOrderNo.trim(),
       workOrderDate: vals.workOrderDate || null,
@@ -166,6 +182,9 @@ export function ProjectFormDialog({ open, onOpenChange, project }: { open: boole
   });
 
   const cv = Number(v.contractValue);
+  const states = findCountry(v.country)?.states ?? [];
+  const cities = findState(v.country, v.state)?.cities ?? [];
+  const suggested = !!project && !project.city && !!v.city && v.city === suggestCity(project.site)?.city;
   const pending = create.isPending || update.isPending;
 
   return (
@@ -199,8 +218,54 @@ export function ProjectFormDialog({ open, onOpenChange, project }: { open: boole
           <Field label="Client" htmlFor="p-client" required error={errors.clientName}>
             <CreatableSelect id="p-client" value={v.clientName} onChange={(x) => set("clientName", x)} options={clients} placeholder="Select client…" addLabel="Add new client…" newPlaceholder="Client company name" invalid={!!errors.clientName} />
           </Field>
-          <Field label="Site / location" htmlFor="p-site" required error={errors.site}>
-            <CreatableSelect id="p-site" value={v.site} onChange={(x) => set("site", x)} options={sites} placeholder="Select location…" addLabel="Add new location…" newPlaceholder="e.g. Hinjewadi, Pune" invalid={!!errors.site} />
+          <Field label="Site / area" htmlFor="p-site" required error={errors.site} hint="Building, campus or area. The city is picked below.">
+            <CreatableSelect id="p-site" value={v.site} onChange={(x) => set("site", x)} options={sites} placeholder="Select site…" addLabel="Add new site…" newPlaceholder="e.g. Hinjewadi Phase 2" invalid={!!errors.site} />
+          </Field>
+          <Field label="Country" htmlFor="p-country" required error={errors.country}>
+            <Select
+              id="p-country"
+              value={v.country}
+              onChange={(e) => {
+                set("country", e.target.value);
+                set("state", "");
+                set("city", "");
+              }}
+              aria-invalid={!!errors.country}
+            >
+              {COUNTRIES.map((c) => (
+                <option key={c.name}>{c.name}</option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="State" htmlFor="p-state" required error={errors.state}>
+            <Select
+              id="p-state"
+              value={v.state}
+              onChange={(e) => {
+                set("state", e.target.value);
+                set("city", "");
+              }}
+              aria-invalid={!!errors.state}
+            >
+              <option value="">Select state…</option>
+              {states.map((s) => (
+                <option key={s.name}>{s.name}</option>
+              ))}
+            </Select>
+          </Field>
+          <Field
+            label="City"
+            htmlFor="p-city"
+            required
+            error={errors.city}
+            hint={suggested ? `Suggested from “${project?.site}”. Check it before saving.` : "Places the project on the map. Not listed? Pick the nearest city."}
+          >
+            <Select id="p-city" value={v.city} onChange={(e) => set("city", e.target.value)} aria-invalid={!!errors.city} disabled={!v.state}>
+              <option value="">{v.state ? "Select city…" : "Select a state first"}</option>
+              {cities.map((c) => (
+                <option key={c.name}>{c.name}</option>
+              ))}
+            </Select>
           </Field>
           <Field label="Client work order no." htmlFor="p-wo" hint="As on the annexure">
             <Input id="p-wo" value={v.workOrderNo} onChange={(e) => set("workOrderNo", e.target.value)} placeholder="e.g. WO/PMD/2026/041" />

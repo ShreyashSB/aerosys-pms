@@ -51,7 +51,13 @@ export interface Project {
   code: string;
   name: string;
   clientName: string;
+  /** Free-text site or area, e.g. "Hinjewadi Phase 2". */
   site: string;
+  /** Picked from the built-in list in src/domain/places.ts, so the project can go on the map. */
+  country: string;
+  /** Empty on older projects until someone picks their city. */
+  state: string | null;
+  city: string | null;
   managerId: ID;
   /** Work order value. */
   contractValue: number;

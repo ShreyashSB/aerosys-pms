@@ -234,6 +234,22 @@ export function buildSeed(): Database {
   instruments[17]!.notes = "Damaged beyond repair";
 
   // ----------------------------------------------------------------- projects
+  // City picked for each demo site. Three are left unset, like projects created before the city list existed, so the
+  // map's "confirm suggested city" list has something to show.
+  const SITE_CITY: Record<string, string | null> = {
+    "Viman Nagar, Pune": "Pune",
+    "Hinjewadi Phase 2, Pune": "Pune",
+    "Chakan MIDC, Pune": "Chakan",
+    "BKC, Mumbai": "Mumbai",
+    "Ranjangaon MIDC": null,
+    "Gangapur Road, Nashik": null,
+    "Koregaon Park, Pune": "Pune",
+    "Kothrud, Pune": "Pune",
+    "Hinjewadi, Pune": "Pune",
+    "Talegaon MIDC": null,
+    "Mahape, Navi Mumbai": "Navi Mumbai",
+    "Jalna Road, Aurangabad": "Chhatrapati Sambhajinagar",
+  };
   const scenarios: Scenario[] = [
     {
       name: "Phoenix Mall HVAC Retrofit", client: "Phoenix Marketcity Developers", site: "Viman Nagar, Pune", manager: 3,
@@ -363,6 +379,9 @@ export function buildSeed(): Database {
       name: s.name,
       clientName: s.client,
       site: s.site,
+      country: "India",
+      state: SITE_CITY[s.site] ? "Maharashtra" : null,
+      city: SITE_CITY[s.site] ?? null,
       projectType: typeByProject[pi] ?? COMM,
       workOrderNo: `WO/${s.client.split(" ").map((w) => w[0]).join("").slice(0, 3).toUpperCase()}/${parseISODate(startDate).getFullYear()}/${String(41 + pi * 7).padStart(3, "0")}`,
       workOrderDate: s.status === "planning" ? null : addDays(startDate, -12),

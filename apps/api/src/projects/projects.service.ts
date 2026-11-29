@@ -6,7 +6,7 @@ import { clients, employees, projects, projectTypes, sites } from '../db/schema.
 import { LookupsService } from '../lookups/lookups.service.js';
 import { closeOpenAssignments } from '../assignments/assignments.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
-import type { ProjectDto, ProjectInput, ProjectStatus } from './projects.dto.js';
+import type { ProjectDto, ProjectInput, ProjectLocation, ProjectStatus } from './projects.dto.js';
 
 @Injectable()
 export class ProjectsService {
@@ -28,6 +28,9 @@ export class ProjectsService {
         name: projects.name,
         clientName: clients.name,
         site: sites.name,
+        country: projects.country,
+        state: projects.state,
+        city: projects.city,
         projectType: projectTypes.name,
         workOrderNo: projects.workOrderNo,
         workOrderDate: projects.workOrderDate,
@@ -129,6 +132,17 @@ export class ProjectsService {
       // Completing a project releases everyone still assigned to it.
       if (status === 'completed') await closeOpenAssignments(tx, id);
     });
+    return this.get(id);
+  }
+
+  /** Sets only the place, leaving every other field as it is. */
+  async setLocation(id: string, location: ProjectLocation): Promise<ProjectDto> {
+    const [row] = await this.db
+      .update(projects)
+      .set({ country: location.country, state: location.state, city: location.city })
+      .where(eq(projects.id, id))
+      .returning({ id: projects.id });
+    if (!row) throw new NotFoundException('Project not found');
     return this.get(id);
   }
 

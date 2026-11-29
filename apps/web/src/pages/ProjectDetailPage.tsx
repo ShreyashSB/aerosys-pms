@@ -89,6 +89,7 @@ export function ProjectDetailPage() {
     ["Project type", project.projectType],
     ["Client", <span className="flex items-center gap-1"><Building2 className="size-3.5 text-muted-foreground" />{project.clientName}</span>],
     ["Site", <span className="flex items-center gap-1"><MapPin className="size-3.5 text-muted-foreground" />{project.site}</span>],
+    ["City", project.city ? `${project.city}, ${project.state}` : <span className="text-muted-foreground">Location not set</span>],
     ["Project manager", manager?.name ?? "—"],
     ["Work order no.", project.workOrderNo || "—"],
     ["Work order date", project.workOrderDate ? formatDate(project.workOrderDate) : "—"],
