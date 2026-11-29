@@ -1,7 +1,35 @@
 import { z } from 'zod';
 import { isoDate } from '../common/dates.js';
+import { DEFAULT_COUNTRY, findCity, findCountry, findState } from './places.js';
 
 const money = z.number().nonnegative();
+
+/** Empty text counts as "not picked yet". */
+const optionalName = z.preprocess((v) => (v === '' ? null : v), z.string().trim().max(80).nullable()).default(null);
+
+/**
+ * Country, state and city must come from the built-in list (places.ts), so the map can always place the project.
+ * State and city may be left empty, which older projects are until someone picks their city.
+ */
+const locationFields = {
+  country: z.string().trim().default(DEFAULT_COUNTRY),
+  state: optionalName,
+  city: optionalName,
+};
+
+type Location = { country: string; state: string | null; city: string | null };
+function checkLocation(l: Location, ctx: z.RefinementCtx) {
+  if (!findCountry(l.country)) ctx.addIssue({ code: 'custom', path: ['country'], message: 'Pick a country from the list' });
+  else if (l.state && !findState(l.country, l.state)) ctx.addIssue({ code: 'custom', path: ['state'], message: 'Pick a state from the list' });
+  else if (l.city && !l.state) ctx.addIssue({ code: 'custom', path: ['state'], message: 'Pick the state of this city' });
+  else if (l.city && !findCity(l.country, l.state, l.city)) ctx.addIssue({ code: 'custom', path: ['city'], message: 'Pick a city from the list for this state' });
+}
+
+/** Body for PATCH /api/projects/:id/location: just the place, e.g. when confirming a suggested city on the map. */
+export const ProjectLocationSchema = z
+  .object({ ...locationFields, state: z.string().trim().min(1, 'Pick a state'), city: z.string().trim().min(1, 'Pick a city') })
+  .superRefine(checkLocation);
+export type ProjectLocation = z.infer<typeof ProjectLocationSchema>;
 
 export const PROJECT_STATUSES = ['planning', 'active', 'on_hold', 'completed', 'archived'] as const;
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
@@ -23,6 +51,7 @@ export const ProjectInputSchema = z
     name: z.string().trim().min(4, 'Name must be at least 4 characters').max(160),
     clientName: z.string().trim().min(2, 'Client is required').max(120),
     site: z.string().trim().min(2, 'Site / location is required').max(120),
+    ...locationFields,
     projectType: z.string().trim().min(2, 'Project type is required').max(80),
     workOrderNo: z.string().trim().max(60).default(''),
     poNo: z.string().trim().max(60).default(''),
@@ -39,7 +68,8 @@ export const ProjectInputSchema = z
     description: z.string().trim().max(2000).default(''),
     status: z.enum(PROJECT_STATUSES).default('planning'),
   })
-  .refine((p) => p.endDate >= p.startDate, { path: ['endDate'], message: 'Expected completion must be after the start date' });
+  .refine((p) => p.endDate >= p.startDate, { path: ['endDate'], message: 'Expected completion must be after the start date' })
+  .superRefine(checkLocation);
 
 export type ProjectInput = z.infer<typeof ProjectInputSchema>;
 
@@ -52,6 +82,9 @@ export interface ProjectDto {
   name: string;
   clientName: string;
   site: string;
+  country: string;
+  state: string | null;
+  city: string | null;
   projectType: string;
   workOrderNo: string;
   poNo: string;

@@ -44,7 +44,7 @@ export function GlobalSearch() {
     if (q.trim().length < 2) return [];
     const out: Result[] = [];
     for (const p of data.scopedProjects) {
-      if (includesText([p.name, p.clientName, p.site, p.code], q))
+      if (includesText([p.name, p.clientName, p.site, p.city ?? "", p.code], q))
         out.push({ id: p.id, group: "Projects", title: p.name, subtitle: `${p.clientName} · ${p.site}`, to: `/projects/${p.id}`, icon: FolderKanban });
     }
     if (can("engineer.view") || can("employee.view")) {

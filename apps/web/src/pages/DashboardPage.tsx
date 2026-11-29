@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { AlertCircle, AlertTriangle, ArrowRight, CheckCircle2, Clock, FolderKanban, Plus, Receipt, Wrench } from "lucide-react";
+import { AlertCircle, AlertTriangle, ArrowRight, CheckCircle2, Clock, FolderKanban, Map as MapIcon, Plus, Receipt, Wrench } from "lucide-react";
 import { useCurrentUser } from "@/auth/AuthContext";
 import { can, ROLE_LABELS } from "@/auth/permissions";
 import { useScopedData } from "@/hooks/useAppData";
@@ -31,6 +31,9 @@ import { daysBetween, todayISO } from "@/lib/dates";
 import { formatDate, formatINR, formatINRShort, formatNumber, formatPct, formatPerMd } from "@/lib/format";
 import { cn, sum } from "@/lib/utils";
 import type { Project } from "@/types/models";
+
+// The map library is only downloaded when the dashboard map first shows.
+const ProjectMap = lazy(() => import("@/features/projects/ProjectMap").then((m) => ({ default: m.ProjectMap })));
 
 export function DashboardPage() {
   const { user } = useCurrentUser();
@@ -295,6 +298,35 @@ function PortfolioDashboard() {
             </div>
           )}
         </CardContent>
+      </Card>
+
+      {/* Where we're working: projects by city, and how many people are on each city's projects. */}
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <CardTitle className="flex items-center gap-2"><MapIcon className="size-4 text-primary" /> Where we're working</CardTitle>
+              <CardDescription>Projects by city and the people on them. Tap a city to see its projects.</CardDescription>
+            </div>
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/projects?view=map">Full map <ArrowRight /></Link>
+            </Button>
+          </div>
+        </CardHeader>
+        <div className="border-t">
+          {isLoading ? (
+            <Skeleton className="h-80 rounded-none sm:h-96 lg:h-[500px]" />
+          ) : (
+            <Suspense fallback={<Skeleton className="h-80 rounded-none sm:h-96 lg:h-[500px]" />}>
+              <ProjectMap
+                variant="dashboard"
+                projects={projects.filter((p) => p.status !== "archived")}
+                assignments={data.assignments}
+                progressOf={(p) => perf.get(p.id)?.progress ?? 0}
+              />
+            </Suspense>
+          )}
+        </div>
       </Card>
 
       {/* Project financial health */}

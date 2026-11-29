@@ -1,5 +1,5 @@
 {
-  "id": "bd150350-7d28-475a-8a11-f6f2befddddb",
+  "id": "554a982e-10fc-45f1-b6dc-5d2d26730920",
   "prevId": "167f0e0f-81a5-4566-9477-27619f977d21",
   "version": "7",
   "dialect": "postgresql",
@@ -1418,12 +1418,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "calibration_renewal_date": {
-          "name": "calibration_renewal_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
         "status": {
           "name": "status",
           "type": "text",
@@ -2155,6 +2149,25 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
+        },
+        "country": {
+          "name": "country",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'India'"
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "city": {
+          "name": "city",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "work_order_no": {
           "name": "work_order_no",
