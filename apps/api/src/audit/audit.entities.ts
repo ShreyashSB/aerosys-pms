@@ -18,6 +18,7 @@ import {
   projects,
   projectTypes,
   settings,
+  siteAttendance,
   sites,
   users,
 } from '../db/schema.js';
@@ -63,10 +64,22 @@ const STATUS: Record<string, string> = {
   leave: 'Leave',
 };
 
+/** "Present · PRJ-2026-001 · 09:00–18:00 · late start" */
+const markText = (m: { status: string; projectCode: string | null; otherSite: string; inTime: string | null; outTime: string | null; remarks: string }) =>
+  [
+    m.status === 'present' ? 'Present' : 'Absent',
+    m.projectCode ?? m.otherSite,
+    m.inTime || m.outTime ? `${m.inTime ?? '?'}–${m.outTime ?? '?'}` : '',
+    m.remarks,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
 const COST_TYPE_LABEL: Record<string, string> = {
   incentive: 'Incentive', da: 'DA', accommodation: 'Accommodation', travel: 'Travel allowance', electricity: 'Electricity bill',
   subcontract: 'Sub-contract', hire: 'Equipment hire', other: 'Other',
 };
+
 const short = (text: string, max = 60) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
 
 /** One loader per kind of record the history follows. The key is stored in audit_log.entity. */
@@ -292,6 +305,30 @@ export const AUDIT_ENTITIES = {
     const values: Record<string, unknown> = {};
     for (const r of rows) values[`Rating · ${r.name}`] = r.comments ? `${r.rating}/5 · ${r.comments}` : `${r.rating}/5`;
     return { label: 'Engineer reviews', projectId, values };
+  },
+
+  /** One day on the attendance tracker; the id is the date. Each person's mark reads as one line. */
+  async site_attendance(db, date) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+    const rows = await db
+      .select({
+        name: employees.name,
+        status: siteAttendance.status,
+        projectCode: projects.code,
+        otherSite: siteAttendance.otherSite,
+        inTime: siteAttendance.inTime,
+        outTime: siteAttendance.outTime,
+        remarks: siteAttendance.remarks,
+      })
+      .from(siteAttendance)
+      .innerJoin(employees, eq(employees.id, siteAttendance.employeeId))
+      .leftJoin(projects, eq(projects.id, siteAttendance.projectId))
+      .where(eq(siteAttendance.date, date))
+      .orderBy(asc(employees.name));
+    if (rows.length === 0) return null;
+    const values: Record<string, unknown> = {};
+    for (const r of rows) values[`Attendance · ${r.name}`] = markText(r);
+    return { label: `Attendance tracker, ${date}`, projectId: null, values };
   },
 
   async settings(db) {
