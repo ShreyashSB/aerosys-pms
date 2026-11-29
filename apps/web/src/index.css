@@ -537,3 +537,12 @@ html[data-density="comfortable"] { font-size: 17.5px; }
 /* The city open in the side panel: a ring around its pin. */
 .pms-pin-selected .pms-pin { box-shadow: 0 0 0 3px var(--pin), 0 2px 8px rgb(0 0 0 / 0.45); }
 
+/* City names beside the pins. */
+.pms-map .pms-label {
+  background: var(--color-surface); color: var(--color-foreground); border: 1px solid var(--color-border);
+  border-radius: 6px; padding: 1px 6px; font: 600 12px/1.4 var(--font-sans); box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+  pointer-events: none;
+}
+.pms-map .pms-label::before { display: none; }
+.pms-map .pms-label-selected { background: var(--color-primary); color: var(--color-primary-foreground); border-color: var(--color-primary); }
+[data-theme="sunlight"] .pms-map .pms-label { border-color: var(--color-foreground); }

@@ -109,6 +109,8 @@ export function ProjectMap({
     // Scroll-wheel zoom only once the map has been clicked, so scrolling the page doesn't get stuck on the map.
     m.once("focus", () => m.scrollWheelZoom.enable());
     m.on("dragstart", () => (userMoved.current = true));
+    // Where cities are close together (Mumbai and Navi Mumbai), names would overlap; show the busier one.
+    m.on("zoomend moveend", () => hideOverlappingLabels(el.current));
     layer.current = L.layerGroup().addTo(m);
     map.current = m;
     // The map is measured when created; re-measure when its box changes (phone rotation, sidebar toggle).
@@ -134,7 +136,11 @@ export function ProjectMap({
     const lg = layer.current;
     if (!m || !lg) return;
     lg.clearLayers();
-    for (const g of groups) {
+    // Removed labels fade out for a moment; the label pass only looks at this drawing's labels.
+    const gen = ++labelGeneration;
+    // Busiest cities first, so their names win where labels collide.
+    const order = [...groups].sort((a, b) => (b.key === selectedKey ? 1 : 0) - (a.key === selectedKey ? 1 : 0) || b.projects.length - a.projects.length);
+    for (const [rank, g] of order.entries()) {
       const n = g.projects.length;
       const crew = people.get(g.key)?.size ?? 0;
       const label = `${g.city}: ${n} project${n === 1 ? "" : "s"}, ${crew} ${crew === 1 ? "person" : "people"}`;
@@ -145,11 +151,28 @@ export function ProjectMap({
         // On phones the details sit under the map; bring them into view.
         if (window.matchMedia("(max-width: 1023.98px)").matches) requestAnimationFrame(() => panel.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
       });
+      // The city's name, always shown beside its pin (OpenStreetMap only labels some towns at each zoom).
+      // Two candidates, right and left of the pin; hideOverlappingLabels keeps whichever fits.
+      const radius = ((n > 1 ? 34 : 26) + (g.key === selectedKey ? 6 : 0)) / 2;
+      for (const side of ["right", "left"] as const) {
+        const tip = L.tooltip({
+          permanent: true,
+          direction: side,
+          offset: [side === "right" ? radius + 2 : -radius - 2, 0],
+          className: cn("pms-label", `pms-label-${side}`, g.key === selectedKey && "pms-label-selected"),
+          // Rank and side, read back by hideOverlappingLabels (Leaflet doesn't keep the labels in the order added).
+          pane: "tooltipPane",
+          interactive: false,
+        })
+          .setLatLng([g.lat, g.lng])
+          .setContent(`<span data-gen="${gen}" data-rank="${rank}" data-side="${side}">${escapeHtml(g.city)}</span>`);
+        lg.addLayer(tip);
+      }
       lg.addLayer(marker);
     }
     fit.current = () => {
       if (groups.length === 1) m.setView([groups[0].lat, groups[0].lng], 10);
-      else if (groups.length > 1) m.fitBounds(L.latLngBounds(groups.map((g) => [g.lat, g.lng])), { padding: [40, 40], maxZoom: 10 });
+      else if (groups.length > 1) m.fitBounds(L.latLngBounds(groups.map((g) => [g.lat, g.lng])), { padding: [Math.min(110, m.getSize().x / 4), 48], maxZoom: 10 });
     };
     if (fittedFor.current !== cityKeys) {
       fittedFor.current = cityKeys;
@@ -157,7 +180,10 @@ export function ProjectMap({
       m.invalidateSize();
       fit.current();
     }
+    // After Leaflet has positioned the new labels.
+    const t = window.setTimeout(() => hideOverlappingLabels(el.current), 60);
     if (selectedKey && !groups.some((g) => g.key === selectedKey)) setSelectedKey(null);
+    return () => window.clearTimeout(t);
   }, [groups, cityKeys, selectedKey, people]);
 
   const counts = useMemo(() => {
@@ -209,6 +235,46 @@ export function ProjectMap({
         ))}
     </div>
   );
+}
+
+let labelGeneration = 0;
+const escapeHtml = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+
+/**
+ * Shows each city's name on the side of its pin where it fits: inside the map and not over another name or pin.
+ * Labels come in right/left pairs, busiest city first; a name that fits on neither side is hidden (it is still in
+ * the city list and on the pin's hover text).
+ */
+function hideOverlappingLabels(container: HTMLElement | null) {
+  if (!container) return;
+  const frame = container.getBoundingClientRect();
+  const shown: DOMRect[] = [];
+  const pins = [...container.querySelectorAll<HTMLElement>(".leaflet-marker-icon")].map((e) => e.getBoundingClientRect());
+  const byRank = new Map<number, HTMLElement[]>();
+  for (const span of container.querySelectorAll<HTMLElement>(`.pms-label [data-gen="${labelGeneration}"]`)) {
+    const label = span.closest<HTMLElement>(".pms-label")!;
+    const rank = Number(span.dataset.rank);
+    const pair = byRank.get(rank) ?? [];
+    if (span.dataset.side === "right") pair.unshift(label);
+    else pair.push(label);
+    byRank.set(rank, pair);
+  }
+  for (const [, pair] of [...byRank].sort((a, b) => a[0] - b[0])) {
+    const selected = pair[0].classList.contains("pms-label-selected");
+    let placed = false;
+    for (const label of pair) {
+      label.style.visibility = "hidden";
+      if (placed) continue;
+      const box = label.getBoundingClientRect();
+      const hits = (b: DOMRect) => box.left < b.right - 1 && box.right > b.left + 1 && box.top < b.bottom - 1 && box.bottom > b.top + 1;
+      const inside = box.left >= frame.left && box.right <= frame.right && box.top >= frame.top && box.bottom <= frame.bottom;
+      if (inside && (selected || (!shown.some(hits) && !pins.some(hits)))) {
+        label.style.visibility = "";
+        shown.push(box);
+        placed = true;
+      }
+    }
+  }
 }
 
 /** Open assignments per city: employee id -> their role there. A person on two projects in one city counts once. */
