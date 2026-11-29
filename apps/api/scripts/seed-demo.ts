@@ -167,6 +167,7 @@ export async function seedDemo(db: Database) {
         endOfLifeDate: i.endOfLifeDate,
         currentLocation: i.currentLocation,
         calibration: i.calibration,
+        calibrationRenewalDate: i.calibrationRenewalDate,
         // "assigned" is worked out from the open deployment, so it isn't stored.
         status: i.status === 'assigned' ? 'available' : i.status,
         notes: i.notes,

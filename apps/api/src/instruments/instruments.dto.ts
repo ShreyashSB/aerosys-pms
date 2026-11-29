@@ -17,9 +17,8 @@ export const InstrumentInputSchema = z
     purchaseDate: isoDate,
     endOfLifeDate: isoDate,
     currentLocation: z.string().trim().max(200).default(''),
-    calibration: AttachmentSchema.extend({ validUntil: isoDate.nullable().default(null) })
-      .nullable()
-      .default(null),
+    calibration: AttachmentSchema.nullable().default(null),
+    calibrationRenewalDate: isoDate.nullable().default(null),
     notes: z.string().trim().max(1000).default(''),
   })
   .refine((v) => v.endOfLifeDate > v.purchaseDate, { path: ['endOfLifeDate'], message: 'End-of-life date must be after the purchase date' });
@@ -47,7 +46,8 @@ export interface InstrumentDto {
   purchaseDate: string;
   endOfLifeDate: string;
   currentLocation: string;
-  calibration: { fileName: string; size: number; mimeType: string; validUntil: string | null } | null;
+  calibration: { fileName: string; size: number; mimeType: string } | null;
+  calibrationRenewalDate: string | null;
   status: string;
   assignedEngineerId: string | null;
   assignedProjectId: string | null;

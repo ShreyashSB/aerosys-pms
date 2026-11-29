@@ -159,6 +159,8 @@ export interface Instrument {
   /** Where the instrument is kept while not on a project (store, office…). */
   currentLocation: string;
   calibration: CalibrationCertificate | null;
+  /** When the instrument is next due for calibration (optional, independent of the certificate). */
+  calibrationRenewalDate: ISODate | null;
   status: InstrumentStatus;
   assignedEngineerId: ID | null;
   assignedProjectId: ID | null;
@@ -171,7 +173,6 @@ export interface CalibrationCertificate {
   size: number;
   mimeType: string;
   dataUrl?: string; // small files kept locally to simulate upload
-  validUntil: ISODate | null;
 }
 
 /** History of instrument deployments. Drives instrument/equipment cost. */

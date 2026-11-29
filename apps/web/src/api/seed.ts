@@ -59,7 +59,7 @@ export interface Database {
   settings: AppSettings;
 }
 
-export const DB_VERSION = 8;
+export const DB_VERSION = 9;
 
 /** Deterministic PRNG so the seed is identical on every fresh load. */
 function mulberry32(seed: number) {
@@ -220,8 +220,10 @@ export function buildSeed(): Database {
       // A few instruments carry a (metadata-only) calibration certificate in the demo data.
       calibration:
         i % 4 === 0
-          ? { fileName: `${r[3]}-calibration-certificate.pdf`, size: 184_000 + i * 1_500, mimeType: "application/pdf", validUntil: d(30 + i * 20) }
+          ? { fileName: `${r[3]}-calibration-certificate.pdf`, size: 184_000 + i * 1_500, mimeType: "application/pdf" }
           : null,
+      // Most instruments have a renewal date; a couple are overdue or due soon so the list shows both.
+      calibrationRenewalDate: i % 5 === 4 ? null : d(i % 7 === 2 ? -10 : 12 + i * 18),
       status: "available",
       assignedEngineerId: null,
       assignedProjectId: null,

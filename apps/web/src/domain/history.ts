@@ -90,6 +90,7 @@ const FIELD_LABELS: Record<string, string> = {
   currentLocation: "Location",
   calibrationCertificate: "Calibration certificate",
   calibrationValidUntil: "Calibration valid until",
+  calibrationRenewalDate: "Calibration renewal date",
   deployedTo: "Deployed to project",
   withEngineer: "With engineer",
   companyName: "Company name",

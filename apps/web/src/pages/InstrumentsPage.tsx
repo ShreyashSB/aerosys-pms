@@ -29,7 +29,7 @@ export function InstrumentsPage() {
   const data = useScopedData();
   // Waits only for the lists this page shows, not all of them.
   const loading = data.waitingFor("instruments", "projects", "employees", "assignments");
-  const filters = useUrlState(["q", "status", "category", "project"] as const);
+  const filters = useUrlState(["q", "status", "category", "project", "location"] as const);
   const f = filters.values;
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Instrument | undefined>();
@@ -41,6 +41,10 @@ export function InstrumentsPage() {
   const isEngineer = user.role === "site_engineer";
 
   const base = data.scopedInstruments;
+  // On a project the instrument is at that project's site; otherwise wherever it is stored.
+  const locationOf = (i: Instrument) => (i.assignedProjectId ? data.projectById.get(i.assignedProjectId)?.site ?? "Project site" : i.currentLocation);
+  // Every place an instrument is right now (stores and project sites), for the location filter.
+  const locations = useMemo(() => [...new Set(base.map(locationOf).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [base, data.projectById]);
   const rows = useMemo(
     () =>
       base.filter(
@@ -48,13 +52,11 @@ export function InstrumentsPage() {
           (!f.status || i.status === f.status) &&
           (!f.category || i.category === f.category) &&
           (!f.project || i.assignedProjectId === f.project) &&
+          (!f.location || locationOf(i) === f.location) &&
           includesText([i.name, i.code, i.serialNumber, data.employeeById.get(i.assignedEngineerId ?? "")?.name], f.q),
       ),
-    [base, f, data.employeeById],
+    [base, f, data.employeeById, data.projectById],
   );
-
-  // On a project the instrument is at that project's site; otherwise wherever it is stored.
-  const locationOf = (i: Instrument) => (i.assignedProjectId ? data.projectById.get(i.assignedProjectId)?.site ?? "Project site" : i.currentLocation);
 
   const columns: Column<Instrument>[] = [
     {
@@ -69,7 +71,7 @@ export function InstrumentsPage() {
             {/* Category has its own column only on extra-wide screens. */}
             <span className="2xl:hidden"> · {i.category}</span>
           </p>
-          {i.calibration && <CalibrationLine validUntil={i.calibration.validUntil} />}
+          <CalibrationLine instrument={i} />
         </div>
       ),
     },
@@ -201,6 +203,12 @@ export function InstrumentsPage() {
             {data.scopedProjects.filter((p) => p.status === "active" || p.status === "on_hold").map((p) => (<option key={p.id} value={p.id}>{p.name}</option>))}
           </Select>
         )}
+        {locations.length > 1 && (
+          <Select value={f.location} onChange={(e) => filters.set("location", e.target.value)} className="w-auto max-w-56" aria-label="Filter by location">
+            <option value="">All locations</option>
+            {locations.map((l) => (<option key={l} value={l}>{l}</option>))}
+          </Select>
+        )}
       </FilterBar>
       <DataTable
         rows={rows}
@@ -217,7 +225,7 @@ export function InstrumentsPage() {
                 <div className="min-w-0">
                   <p className="font-medium">{i.name}</p>
                   <p className="text-xs text-muted-foreground">{i.code} · {i.category}</p>
-                  {i.calibration && <CalibrationLine validUntil={i.calibration.validUntil} />}
+                  <CalibrationLine instrument={i} />
                 </div>
                 <InstrumentStatusBadge status={i.status} />
               </div>
@@ -253,11 +261,16 @@ export function InstrumentsPage() {
   );
 }
 
-/** "Calibrated · valid till 12 Mar 2027", amber when it expires within 30 days, red once expired. */
-function CalibrationLine({ validUntil }: { validUntil: string | null }) {
+/**
+ * "Calibration due 12 Mar 2027" from the renewal date: amber when it is due within 30 days, red once overdue.
+ * With no renewal date, a certificate on file is still mentioned; with neither, nothing is shown.
+ */
+function CalibrationLine({ instrument }: { instrument: Instrument }) {
+  const due = instrument.calibrationRenewalDate ?? null;
+  if (!due && !instrument.calibration) return null;
   const today = todayISO();
-  const tone = !validUntil ? "text-muted-foreground" : validUntil < today ? "text-danger" : validUntil <= addDays(today, 30) ? "text-warning" : "text-success";
-  const text = !validUntil ? "Calibration certificate on file" : validUntil < today ? `Calibration expired ${formatDate(validUntil)}` : `Calibrated · valid till ${formatDate(validUntil)}`;
+  const tone = !due ? "text-muted-foreground" : due < today ? "text-danger" : due <= addDays(today, 30) ? "text-warning" : "text-success";
+  const text = !due ? "Calibration certificate on file" : due < today ? `Calibration overdue since ${formatDate(due)}` : `Calibration due ${formatDate(due)}`;
   return (
     <p className={`mt-0.5 flex items-center gap-1 text-xs ${tone}`}>
       <FileCheck2 className="size-3" /> {text}

@@ -257,7 +257,7 @@ export const AUDIT_ENTITIES = {
         endOfLifeDate: i.endOfLifeDate,
         currentLocation: i.currentLocation,
         calibrationCertificate: i.calibration?.fileName ?? null,
-        calibrationValidUntil: i.calibration?.validUntil ?? null,
+        calibrationRenewalDate: i.calibrationRenewalDate,
         status: i.status,
         notes: i.notes,
         deployedTo: open ? await projectCode(db, open.projectId) : null,

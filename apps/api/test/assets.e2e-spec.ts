@@ -40,7 +40,8 @@ describe('Instruments, documents and reviews (e2e)', () => {
     purchaseDate: '2024-04-01',
     endOfLifeDate: '2029-03-31',
     currentLocation: 'Mumbai store',
-    calibration: { fileName: 'cal.pdf', size: 90000, mimeType: 'application/pdf', validUntil: '2027-04-01' },
+    calibration: { fileName: 'cal.pdf', size: 90000, mimeType: 'application/pdf' },
+    calibrationRenewalDate: '2027-04-01',
     ...over,
   });
 
@@ -65,7 +66,7 @@ describe('Instruments, documents and reviews (e2e)', () => {
 
     it('creates an instrument with the next INS code, refusing a repeated serial number', async () => {
       const { body } = await api().post('/api/instruments').send(instrument()).expect(201);
-      expect(body).toMatchObject({ status: 'available', assignedEngineerId: null, assignedProjectId: null, calibration: { validUntil: '2027-04-01' } });
+      expect(body).toMatchObject({ status: 'available', assignedEngineerId: null, assignedProjectId: null, calibrationRenewalDate: '2027-04-01' });
       expect(body.code).toMatch(/^INS-\d{3,}$/);
       id = body.id;
       await api().post('/api/instruments').send(instrument({ serialNumber: `an-${run}` })).expect(409);

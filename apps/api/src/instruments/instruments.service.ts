@@ -36,6 +36,7 @@ export class InstrumentsService {
         endOfLifeDate: instruments.endOfLifeDate,
         currentLocation: instruments.currentLocation,
         calibration: instruments.calibration,
+        calibrationRenewalDate: instruments.calibrationRenewalDate,
         status: sql<string>`CASE WHEN ${instrumentDeployments.id} IS NULL THEN ${instruments.status} ELSE 'assigned' END`,
         assignedEngineerId: instrumentDeployments.engineerId,
         assignedProjectId: instrumentDeployments.projectId,
