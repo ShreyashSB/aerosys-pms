@@ -3,7 +3,7 @@
  *
  *   WORK ORDER → BOQ → EXECUTED QTY → EXECUTED VALUE → PROGRESS → EARNED VALUE
  *   DAILY LOGS → MAN-DAYS (consumed / idle) → WAGES → RUNNING PPI
- *   WAGES + EXPENSES + OVERHEAD + INSTRUMENTS + MANAGEMENT (+ OTHER) → COST TO DATE
+ *   WAGES + EXPENSES + INSTRUMENTS + OPERATIONAL + BILLS + INCENTIVES & ALLOWANCES + MISC (+ OTHER) → COST TO DATE
  *   COST TO DATE + PROGRESS → PROJECTED FINAL COST → PROJECTED PROFIT
  *
  * All business formulas come from `assumptions.ts`.
@@ -31,7 +31,10 @@ import {
   idleManDays,
   instrumentCharge,
   instrumentPerDayValue,
+  isAllowanceCost,
+  miscCost,
   operationalCost,
+  type AllowanceCostType,
   ppi as calcPpi,
   progressFromBoq,
   projectFinalCost,
@@ -148,9 +151,17 @@ export interface CostHeads {
   operational: number;
   /** Vendor bills entered by Accounts. */
   bills: number;
+  /** Incentives, DA, accommodation, travel allowance and electricity bills entered on the Costs tab. */
+  allowances: number;
+  /** Miscellaneous: the project's misc % of the work order value, built up with progress. */
+  misc: number;
+  /** Sub-contract, equipment hire and other direct costs. */
   other: number;
   total: number;
 }
+
+export type AllowanceBreakdown = Record<AllowanceCostType, number>;
+const emptyAllowances = (): AllowanceBreakdown => ({ incentive: 0, da: 0, accommodation: 0, travel: 0, electricity: 0 });
 
 export interface EmployeeProjectUsage {
   employeeId: string;
@@ -198,6 +209,10 @@ export interface ProjectPerformance {
   expenseUtilisation: number; // 0-1+
   // cost
   costs: CostHeads;
+  /** The "Incentives & allowances" head split by type. */
+  allowancesByType: AllowanceBreakdown;
+  /** Project's miscellaneous % of the work order value. */
+  miscPct: number;
   budget: number;
   budgetUtilisation: number; // 0-1+
   contribution: number; // earned value − cost to date
@@ -279,7 +294,17 @@ export function computeProjectPerformance(
     instruments += instrumentCharge(idx.instrumentPerDay.get(d.instrumentId) ?? 0, daysBetween(d.assignedAt, end) + 1);
   }
 
-  const other = b.otherCosts.filter((c) => c.date <= asOf).reduce((s, c) => s + c.amount, 0);
+  // Costs tab entries: incentives and allowances get their own head; the rest are "other direct costs"
+  let other = 0;
+  let allowances = 0;
+  const allowancesByType = emptyAllowances();
+  for (const c of b.otherCosts) {
+    if (c.date > asOf) continue;
+    if (isAllowanceCost(c.type)) {
+      allowances += c.amount;
+      allowancesByType[c.type] += c.amount;
+    } else other += c.amount;
+  }
   // Accounts: vendor bills are a cost; client invoices are what has been billed so far
   let bills = 0;
   let invoiced = 0;
@@ -289,12 +314,14 @@ export function computeProjectPerformance(
     else invoiced += x.amount;
   }
   const operational = operationalCost(consumed, project.operationalCostPerManDay);
-  const total = wages + consumedExpenses + instruments + operational + bills + other;
+  const completed = project.status === "completed";
+  const miscPct = project.miscPct ?? 0;
+  const misc = miscCost(project.contractValue, miscPct, progress, completed);
+  const total = wages + consumedExpenses + instruments + operational + bills + allowances + misc + other;
 
   // Schedule & plan
   const totalDays = Math.max(1, daysBetween(project.startDate, project.endDate));
   const elapsedDays = Math.max(0, daysBetween(project.startDate, asOf));
-  const completed = project.status === "completed";
   const expected = completed ? 1 : calcExpectedProgress(elapsedDays, totalDays);
 
   const basePpi = calcPpi(project.contractValue, project.allottedManDays);
@@ -340,7 +367,9 @@ export function computeProjectPerformance(
     consumedExpenses,
     plannedExpensesToDate: project.allottedExpenses * expected,
     expenseUtilisation: project.allottedExpenses > 0 ? consumedExpenses / project.allottedExpenses : 0,
-    costs: { wages, expenses: consumedExpenses, instruments, operational, bills, other, total },
+    costs: { wages, expenses: consumedExpenses, instruments, operational, bills, allowances, misc, other, total },
+    allowancesByType,
+    miscPct,
     budget: project.estimatedCost,
     budgetUtilisation: project.estimatedCost > 0 ? total / project.estimatedCost : 0,
     contribution: earned - total,
@@ -400,6 +429,7 @@ export interface PortfolioPerformance {
   expenseUtilisation: number;
   progress: number; // value-weighted
   costs: CostHeads;
+  allowancesByType: AllowanceBreakdown;
 }
 
 export function summarisePortfolio(projects: Project[], perf: Map<string, ProjectPerformance>): PortfolioPerformance {
@@ -410,7 +440,8 @@ export function summarisePortfolio(projects: Project[], perf: Map<string, Projec
     // PPI is only meaningful where man-days have been consumed
     ppiContract: 0, ppiAllotted: 0, ppiEarned: 0, ppiConsumed: 0,
   };
-  const costs: CostHeads = { wages: 0, expenses: 0, instruments: 0, operational: 0, bills: 0, other: 0, total: 0 };
+  const costs: CostHeads = { wages: 0, expenses: 0, instruments: 0, operational: 0, bills: 0, allowances: 0, misc: 0, other: 0, total: 0 };
+  const allowancesByType = emptyAllowances();
   for (const p of live) {
     const f = perf.get(p.id);
     if (!f) continue;
@@ -430,6 +461,7 @@ export function summarisePortfolio(projects: Project[], perf: Map<string, Projec
       acc.ppiConsumed += f.consumedManDays;
     }
     for (const k of Object.keys(costs) as Array<keyof CostHeads>) costs[k] += f.costs[k];
+    for (const k of Object.keys(allowancesByType) as AllowanceCostType[]) allowancesByType[k] += f.allowancesByType[k];
   }
   const finalProfit = acc.contractValue - acc.finalCost;
   return {
@@ -452,6 +484,7 @@ export function summarisePortfolio(projects: Project[], perf: Map<string, Projec
     expenseUtilisation: acc.allottedExpenses ? acc.consumedExpenses / acc.allottedExpenses : 0,
     progress: acc.contractValue ? acc.earnedValue / acc.contractValue : 0,
     costs,
+    allowancesByType,
   };
 }
 

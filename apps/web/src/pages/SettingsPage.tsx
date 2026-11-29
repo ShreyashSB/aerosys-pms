@@ -148,7 +148,8 @@ export function SettingsPage() {
                     <li>Running PPI = earned value ÷ consumed man-days</li>
                     <li>Wages = consumed man-days × each person's daily cost; idle man-days = Σ idle person-days</li>
                     <li>Operational charges = Man-days consumed × the project's operational cost per man-day</li>
-                    <li>Cost to date = Wages + Expenses + Instrument + Operational (+ other direct costs)</li>
+                    <li>Cost to date = Wages + Expenses + Instrument + Operational + Incentives &amp; allowances + Miscellaneous (+ vendor bills, other direct costs)</li>
+                    <li>Miscellaneous = work order value × the project's misc % (5% by default) × progress</li>
                   </ul>
                 </div>
                 {editable && (

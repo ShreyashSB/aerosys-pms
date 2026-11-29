@@ -19,8 +19,19 @@ import { cn } from "@/lib/utils";
 import type { AppSettings, Project, ProjectCost, ProjectCostType } from "@/types/models";
 import { PnlStatement } from "../PnlDrawer";
 import type { MetricKey } from "../explainers";
+import { ALLOWANCE_COST_TYPES, PROJECT_COST_TYPE_LABEL } from "@/domain/assumptions";
 
-const TYPE_LABEL: Record<ProjectCostType, string> = { subcontract: "Sub-contract", hire: "Equipment hire", other: "Other" };
+const TYPE_LABEL = PROJECT_COST_TYPE_LABEL;
+const PLACEHOLDER: Record<ProjectCostType, string> = {
+  incentive: "e.g. Handover milestone incentive",
+  da: "e.g. DA for site team – March",
+  accommodation: "e.g. Guest house near site – 2 weeks",
+  travel: "e.g. Train fare Pune → Nashik",
+  electricity: "e.g. Site office bill – March",
+  subcontract: "e.g. Insulation crew",
+  hire: "e.g. Scissor lift hire – 2 weeks",
+  other: "What was it for?",
+};
 
 export function CostsTab({
   project,
@@ -163,6 +174,8 @@ export function CostsTab({
                 title: project.name,
                 contractValue: p.contractValue,
                 costs: p.costs,
+                allowancesByType: p.allowancesByType,
+                miscPct: p.miscPct,
                 earnedValue: p.earnedValue,
                 remainingCost: p.remainingCost,
                 finalCost: p.finalCost,
@@ -179,20 +192,20 @@ export function CostsTab({
       <Card>
         <CardHeader>
           <div>
-            <CardTitle>Other direct costs</CardTitle>
-            <CardDescription>Sub-contract labour, equipment hire and similar costs not raised as expenses</CardDescription>
+            <CardTitle>Incentives, allowances & other costs</CardTitle>
+            <CardDescription>Incentive, DA, accommodation, travel allowance, electricity bills, sub-contract and hire. Add them at any time; each counts towards cost and profit from its date</CardDescription>
           </div>
           {canEdit && <Button size="sm" onClick={() => setOpen(true)}><Plus /> Add cost</Button>}
         </CardHeader>
         <CardContent className="px-0">
           {costs.length === 0 ? (
-            <p className="px-5 py-4 text-sm text-muted-foreground">No other direct costs recorded.</p>
+            <p className="px-5 py-4 text-sm text-muted-foreground">Nothing added yet.</p>
           ) : (
             <ul className="divide-y text-sm">
               {[...costs].sort((a, b) => b.date.localeCompare(a.date)).map((x) => (
                 <li key={x.id} className="flex items-center gap-3 px-5 py-2.5">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate">{x.description}</p>
+                    <p className="truncate">{x.description || (TYPE_LABEL[x.type] ?? x.type)}</p>
                     <p className="text-xs text-muted-foreground">{TYPE_LABEL[x.type] ?? x.type} · {formatDate(x.date)}</p>
                   </div>
                   <span className="font-medium tabular">{formatINR(x.amount)}</span>
@@ -209,7 +222,7 @@ export function CostsTab({
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}
         title="Delete cost entry?"
-        description={deleting && <>{deleting.description} — {formatINR(deleting.amount)} will be removed from project cost.</>}
+        description={deleting && <>{deleting.description || TYPE_LABEL[deleting.type]} — {formatINR(deleting.amount)} will be removed from project cost.</>}
         destructive
         confirmLabel="Delete"
         loading={del.isPending}
@@ -223,9 +236,9 @@ type Values = { type: ProjectCostType; description: string; amount: string; date
 
 function AddCostDialog({ open, onOpenChange, projectId }: { open: boolean; onOpenChange: (o: boolean) => void; projectId: string }) {
   const create = useCreateProjectCost();
-  const form = useForm<Values>({ type: "subcontract", description: "", amount: "", date: todayISO() }, (v) => {
+  const form = useForm<Values>({ type: "incentive", description: "", amount: "", date: todayISO() }, (v) => {
     const e: Errors<Values> = {};
-    if (!v.description.trim()) e.description = "Description is required";
+    if (!v.date) e.date = "Pick a date";
     if (!(Number(v.amount) > 0)) e.amount = "Enter an amount";
     return e;
   });
@@ -245,7 +258,7 @@ function AddCostDialog({ open, onOpenChange, projectId }: { open: boolean; onOpe
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        title="Add direct cost"
+        title="Add cost"
         footer={
           <>
             <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
@@ -256,14 +269,19 @@ function AddCostDialog({ open, onOpenChange, projectId }: { open: boolean; onOpe
         <form id="cost-form" onSubmit={submit} className="grid grid-cols-2 gap-4" noValidate>
           <Field label="Type" htmlFor="c-type">
             <Select id="c-type" value={v.type} onChange={(e) => set("type", e.target.value as ProjectCostType)}>
-              {(Object.keys(TYPE_LABEL) as ProjectCostType[]).map((t) => (<option key={t} value={t}>{TYPE_LABEL[t]}</option>))}
+              <optgroup label="Incentives & allowances">
+                {ALLOWANCE_COST_TYPES.map((t) => (<option key={t} value={t}>{TYPE_LABEL[t]}</option>))}
+              </optgroup>
+              <optgroup label="Other direct costs">
+                {(["subcontract", "hire", "other"] as const).map((t) => (<option key={t} value={t}>{TYPE_LABEL[t]}</option>))}
+              </optgroup>
             </Select>
           </Field>
-          <Field label="Date" htmlFor="c-date">
-            <Input id="c-date" type="date" value={v.date} onChange={(e) => set("date", e.target.value)} />
+          <Field label="Date" htmlFor="c-date" required error={errors.date}>
+            <Input id="c-date" type="date" value={v.date} onChange={(e) => set("date", e.target.value)} aria-invalid={!!errors.date} />
           </Field>
-          <Field label="Description" htmlFor="c-desc" required error={errors.description} className="col-span-2">
-            <Input id="c-desc" value={v.description} onChange={(e) => set("description", e.target.value)} placeholder="e.g. Scissor lift hire – 2 weeks" aria-invalid={!!errors.description} />
+          <Field label="Description" htmlFor="c-desc" error={errors.description} className="col-span-2" hint="Optional">
+            <Input id="c-desc" value={v.description} onChange={(e) => set("description", e.target.value)} placeholder={PLACEHOLDER[v.type]} aria-invalid={!!errors.description} />
           </Field>
           <Field label="Amount (₹)" htmlFor="c-amt" required error={errors.amount}>
             <Input id="c-amt" type="number" min={0} value={v.amount} onChange={(e) => set("amount", e.target.value)} aria-invalid={!!errors.amount} />

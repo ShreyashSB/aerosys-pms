@@ -5,7 +5,7 @@
  */
 import { formatINR, formatNumber, formatPct } from "@/lib/format";
 import type { Employee } from "@/types/models";
-import { HEALTH_THRESHOLDS, MIN_PROGRESS_FOR_PERFORMANCE_PROJECTION, PROJECTION_LABEL } from "./assumptions";
+import { ALLOWANCE_COST_TYPES, HEALTH_THRESHOLDS, MIN_PROGRESS_FOR_PERFORMANCE_PROJECTION, PROJECTION_LABEL, PROJECT_COST_TYPE_LABEL } from "./assumptions";
 import type { PortfolioPerformance, ProjectPerformance } from "./performance";
 
 export interface CalcStep {
@@ -151,6 +151,39 @@ export function explainInstruments(p: ProjectPerformance): Explanation {
     notes: [
       "Per-day value = asset value ÷ days from purchase date to end-of-life date.",
       "See the Instruments tab for each deployment and its charge.",
+    ],
+  };
+}
+
+export function explainAllowances(p: ProjectPerformance): Explanation {
+  const steps: CalcStep[] = ALLOWANCE_COST_TYPES.map((t, i) => ({
+    op: i === 0 ? undefined : ("+" as const),
+    label: t === "incentive" ? "Incentives" : PROJECT_COST_TYPE_LABEL[t],
+    value: formatINR(p.allowancesByType[t]),
+  }));
+  steps.push({ op: "=", label: "Incentives & allowances", value: formatINR(p.costs.allowances), strong: true });
+  return {
+    title: "Incentives & allowances",
+    subtitle: "Entries on the Costs tab, from their date",
+    steps,
+    notes: ["Incentives are a cost to the company, so like the allowances they reduce profit.", "Add an entry at any time from Costs → Add cost."],
+  };
+}
+
+export function explainMisc(p: ProjectPerformance): Explanation {
+  const full = p.contractValue * (p.miscPct / 100);
+  return {
+    title: "Miscellaneous",
+    steps: [
+      { label: "Work order value", value: formatINR(p.contractValue) },
+      { op: "×", label: "Miscellaneous %", value: formatPct(p.miscPct, 1) },
+      { op: "=", label: "Miscellaneous over the whole project", value: formatINR(full) },
+      { op: "×", label: "Progress", value: pct(p.costs.misc && full ? p.costs.misc / full : p.progress) },
+      { op: "=", label: "Miscellaneous to date", value: formatINR(p.costs.misc), strong: true },
+    ],
+    notes: [
+      "Miscellaneous is 5% of the work order value unless the project sets another %.",
+      "It builds up with progress, so the projected final cost carries the full amount. A completed project carries all of it.",
     ],
   };
 }

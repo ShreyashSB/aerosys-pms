@@ -41,28 +41,26 @@ export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
  */
 export const ProjectInputSchema = z
   .object({
-    /** Leave out to get the next PRJ-YYYY-NNN. */
-    code: z
-      .string()
-      .trim()
-      .regex(/^[A-Za-z0-9/_-]+$/, 'Use letters, numbers, - / or _ only')
-      .max(40)
-      .optional(),
+    /** Free text in any format. Leave out (or blank) to get the next PRJ-YYYY-NNN. */
+    code: z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), z.string().trim().max(80).optional()),
     name: z.string().trim().min(4, 'Name must be at least 4 characters').max(160),
     clientName: z.string().trim().min(2, 'Client is required').max(120),
     site: z.string().trim().min(2, 'Site / location is required').max(120),
     ...locationFields,
     projectType: z.string().trim().min(2, 'Project type is required').max(80),
     workOrderNo: z.string().trim().max(60).default(''),
-    poNo: z.string().trim().max(60).default(''),
-    /** Leave out, or send null or "", when there is no PO yet. */
-    poDate: z.preprocess((v) => (v === '' ? null : v), isoDate.nullable()).default(null),
+    /** Leave out, or send null or "", when it isn't known yet. */
+    workOrderDate: z.preprocess((v) => (v === '' ? null : v), isoDate.nullable()).default(null),
+    endClient: z.string().trim().max(160).default(''),
     managerId: z.uuid('Select a project manager'),
     contractValue: z.number().positive('Work order value must be greater than zero'),
+    /** Budgeted total cost: entered by the user, no default. */
     estimatedCost: money,
     allottedManDays: z.number().positive('Allotted man-days must be greater than zero'),
     allottedExpenses: money.default(0),
     operationalCostPerManDay: money.default(150),
+    /** Miscellaneous cost as a % of the work order value. */
+    miscPct: z.number().min(0).max(100).default(5),
     startDate: isoDate,
     endDate: isoDate,
     description: z.string().trim().max(2000).default(''),
@@ -87,14 +85,15 @@ export interface ProjectDto {
   city: string | null;
   projectType: string;
   workOrderNo: string;
-  poNo: string;
-  poDate: string | null;
+  workOrderDate: string | null;
+  endClient: string;
   managerId: string;
   contractValue: number;
   estimatedCost: number;
   allottedManDays: number;
   allottedExpenses: number;
   operationalCostPerManDay: number;
+  miscPct: number;
   startDate: string;
   endDate: string;
   periodStart: string;
