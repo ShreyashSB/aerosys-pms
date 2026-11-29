@@ -14,6 +14,7 @@ export const pageImports = {
   employees: () => import("@/pages/EmployeesPage"),
   reports: () => import("@/pages/ReportsPage"),
   history: () => import("@/pages/HistoryPage"),
+  attendance: () => import("@/pages/AttendancePage"),
   settings: () => import("@/pages/SettingsPage"),
 };
 /**

@@ -13,8 +13,9 @@ import {
   settingsService,
   reviewService,
   billService,
+  attendanceService,
 } from "@/services";
-import type { User } from "@/types/models";
+import type { AttendanceQuery, User } from "@/types/models";
 
 /** Central list of query keys – mutations invalidate by these. */
 export const qk = {
@@ -34,6 +35,7 @@ export const qk = {
   reviews: ["reviews"] as const,
   bills: ["bills"] as const,
   lookups: ["lookups"] as const,
+  siteAttendance: ["siteAttendance"] as const,
   notifications: (userId?: string) => ["notifications", userId] as const,
 };
 
@@ -53,6 +55,10 @@ export const useReviews = () => useQuery({ queryKey: qk.reviews, queryFn: review
 export const useBills = () => useQuery({ queryKey: qk.bills, queryFn: billService.list });
 export const useLookups = () => useQuery({ queryKey: qk.lookups, queryFn: projectService.lookups });
 export const useSettings = () => useQuery({ queryKey: qk.settings, queryFn: settingsService.get });
+
+/** Attendance tracker marks for a date range. Not part of useAppData: only the tracker page reads them. */
+export const useAttendanceMarks = (q: AttendanceQuery) =>
+  useQuery({ queryKey: [...qk.siteAttendance, q.from, q.to], queryFn: () => attendanceService.list(q), placeholderData: (prev) => prev });
 
 export const useNotifications = (user: User | null) =>
   useQuery({

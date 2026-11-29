@@ -16,6 +16,7 @@ const InstrumentsPage = lazy(() => pageImports.instruments().then((m) => ({ defa
 const EmployeesPage = lazy(() => pageImports.employees().then((m) => ({ default: m.EmployeesPage })));
 const ReportsPage = lazy(() => pageImports.reports().then((m) => ({ default: m.ReportsPage })));
 const HistoryPage = lazy(() => pageImports.history().then((m) => ({ default: m.HistoryPage })));
+const AttendancePage = lazy(() => pageImports.attendance().then((m) => ({ default: m.AttendancePage })));
 const SettingsPage = lazy(() => pageImports.settings().then((m) => ({ default: m.SettingsPage })));
 
 import { ForbiddenPage, NotFoundPage } from "@/pages/StatusPages";
@@ -39,6 +40,7 @@ export function App() {
           <Route path="expenses" element={<ExpensesPage />} />
           <Route path="instruments" element={<Guard permission="instrument.view"><InstrumentsPage /></Guard>} />
           <Route path="employees" element={<Guard permission="employee.view"><EmployeesPage /></Guard>} />
+          <Route path="attendance" element={<Guard permission="attendance.track"><AttendancePage /></Guard>} />
           <Route path="reports" element={<Guard permission="report.view"><ReportsPage /></Guard>} />
           <Route path="history" element={<Guard permission="history.view"><HistoryPage /></Guard>} />
           <Route path="settings" element={<SettingsPage />} />

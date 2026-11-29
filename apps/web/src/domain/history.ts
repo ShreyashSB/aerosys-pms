@@ -21,6 +21,7 @@ export const ENTITY_LABELS: Record<AuditEntity, string> = {
   instrument: "Instrument",
   document: "Document",
   reviews: "Engineer reviews",
+  site_attendance: "Attendance tracker",
   settings: "Settings",
 };
 
@@ -176,6 +177,7 @@ export const ENTITY_ORDER: AuditEntity[] = [
   "instrument",
   "document",
   "reviews",
+  "site_attendance",
   "settings",
   "login",
   "client",

@@ -10,6 +10,7 @@ import { http } from "@/api/http";
 import { ApiError } from "@/api/mockDb";
 import type {
   AppNotification,
+  AttendanceMark,
   AppSettings,
   BoqExecution,
   BoqItem,
@@ -217,4 +218,13 @@ export const historyService: Service<"historyService"> = {
     for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== "") params.set(k, String(v));
     return http.get<HistoryPage>(`/api/history?${params}`);
   },
+};
+
+export const attendanceService: Service<"attendanceService"> = {
+  list(q) {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(q)) if (v) params.set(k, String(v));
+    return http.get<AttendanceMark[]>(`/api/site-attendance?${params}`);
+  },
+  saveDay: (date, marks, clear) => http.put<AttendanceMark[]>(`/api/site-attendance/${date}`, { marks, clear }),
 };
