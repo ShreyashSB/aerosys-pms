@@ -29,9 +29,10 @@ type Values = {
   city: string;
   projectType: string;
   workOrderNo: string;
-  poNo: string;
-  poDate: string;
+  workOrderDate: string;
+  endClient: string;
   operationalCostPerManDay: string;
+  miscPct: string;
   managerId: string;
   contractValue: string;
   estimatedCost: string;
@@ -56,9 +57,10 @@ function toValues(p?: Project): Values {
     city: guess?.city ?? p?.city ?? "",
     projectType: p?.projectType ?? "",
     workOrderNo: p?.workOrderNo ?? "",
-    poNo: p?.poNo ?? "",
-    poDate: p?.poDate ?? "",
+    workOrderDate: p?.workOrderDate ?? "",
+    endClient: p?.endClient ?? "",
     operationalCostPerManDay: p ? String(p.operationalCostPerManDay) : "150",
+    miscPct: p ? String(p.miscPct) : "5",
     managerId: p?.managerId ?? "",
     contractValue: p ? String(p.contractValue) : "",
     estimatedCost: p ? String(p.estimatedCost) : "",
@@ -82,15 +84,18 @@ function validate(v: Values): Errors<Values> {
   if (!v.city) e.city = "Select the city so the project shows on the map";
   else if (!findCity(v.country, v.state, v.city)) e.city = "Select a city from the list";
   if (!v.projectType.trim()) e.projectType = "Select a project type";
-  if (v.code.trim() && !/^[A-Za-z0-9/_-]+$/.test(v.code.trim())) e.code = "Use letters, numbers, - / or _ only";
+  if (v.code.trim().length > 80) e.code = "Keep the project ID under 80 characters";
   if (v.operationalCostPerManDay !== "" && !(Number(v.operationalCostPerManDay) >= 0)) e.operationalCostPerManDay = "Enter a valid amount";
   if (!v.managerId) e.managerId = "Select a project manager";
   const cv = Number(v.contractValue);
   if (!v.contractValue || !(cv > 0)) e.contractValue = "Enter a contract value greater than 0";
   const ec = Number(v.estimatedCost);
-  if (v.estimatedCost && !(ec >= 0)) e.estimatedCost = "Enter a valid amount";
+  if (v.estimatedCost.trim() === "") e.estimatedCost = "Enter the budgeted total cost";
+  else if (!(ec >= 0)) e.estimatedCost = "Enter a valid amount";
   else if (ec > cv * 1.5 && cv > 0) e.estimatedCost = "Estimated cost looks too high vs. contract value";
   if (!(Number(v.allottedManDays) > 0)) e.allottedManDays = "Enter allotted man-days (PPI baseline)";
+  const mp = Number(v.miscPct);
+  if (v.miscPct !== "" && !(mp >= 0 && mp <= 100)) e.miscPct = "Enter a % between 0 and 100";
   if (v.allottedExpenses !== "" && !(Number(v.allottedExpenses) >= 0)) e.allottedExpenses = "Enter a valid amount";
   if (!v.startDate) e.startDate = "Start date is required";
   if (!v.endDate) e.endDate = "Expected completion is required";
@@ -137,12 +142,13 @@ export function ProjectFormDialog({ open, onOpenChange, project }: { open: boole
       city: vals.city || null,
       projectType: vals.projectType.trim(),
       workOrderNo: vals.workOrderNo.trim(),
-      poNo: vals.poNo.trim(),
-      poDate: vals.poDate || null,
+      workOrderDate: vals.workOrderDate || null,
+      endClient: vals.endClient.trim(),
       operationalCostPerManDay: vals.operationalCostPerManDay ? Number(vals.operationalCostPerManDay) : 0,
+      miscPct: vals.miscPct === "" ? 0 : Number(vals.miscPct),
       managerId: vals.managerId,
       contractValue: Number(vals.contractValue),
-      estimatedCost: vals.estimatedCost ? Number(vals.estimatedCost) : Math.round(Number(vals.contractValue) * 0.78),
+      estimatedCost: Number(vals.estimatedCost),
       allottedManDays: Number(vals.allottedManDays),
       allottedExpenses: vals.allottedExpenses ? Number(vals.allottedExpenses) : 0,
       startDate: vals.startDate,
@@ -203,7 +209,7 @@ export function ProjectFormDialog({ open, onOpenChange, project }: { open: boole
           <Field label="Project name" htmlFor="p-name" required error={errors.name} className="sm:col-span-2">
             <Input id="p-name" value={v.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Phoenix Mall HVAC Retrofit" aria-invalid={!!errors.name} autoFocus />
           </Field>
-          <Field label="Project ID" htmlFor="p-code" error={errors.code} hint={project ? undefined : `Leave blank for ${nextCode}`}>
+          <Field label="Project ID" htmlFor="p-code" error={errors.code} hint={project ? "Any format" : `Any format · leave blank for ${nextCode}`}>
             <Input id="p-code" value={v.code} onChange={(e) => set("code", e.target.value)} placeholder={nextCode} aria-invalid={!!errors.code} />
           </Field>
           <Field label="Project type" htmlFor="p-type" required error={errors.projectType}>
@@ -264,11 +270,11 @@ export function ProjectFormDialog({ open, onOpenChange, project }: { open: boole
           <Field label="Client work order no." htmlFor="p-wo" hint="As on the annexure">
             <Input id="p-wo" value={v.workOrderNo} onChange={(e) => set("workOrderNo", e.target.value)} placeholder="e.g. WO/PMD/2026/041" />
           </Field>
-          <Field label="Client PO no." htmlFor="p-po">
-            <Input id="p-po" value={v.poNo} onChange={(e) => set("poNo", e.target.value)} placeholder="e.g. PO-450012" />
+          <Field label="Work order date" htmlFor="p-wo-date">
+            <Input id="p-wo-date" type="date" value={v.workOrderDate} onChange={(e) => set("workOrderDate", e.target.value)} />
           </Field>
-          <Field label="Client PO date" htmlFor="p-po-date">
-            <Input id="p-po-date" type="date" value={v.poDate} onChange={(e) => set("poDate", e.target.value)} />
+          <Field label="End client" htmlFor="p-end-client" hint="Who the work is finally for, if not the client">
+            <Input id="p-end-client" value={v.endClient} onChange={(e) => set("endClient", e.target.value)} placeholder="e.g. Tata Projects" />
           </Field>
           <Field label="Project manager" htmlFor="p-mgr" required error={errors.managerId} hint={lockManager ? "Only management can reassign the project manager" : undefined}>
             <Select id="p-mgr" value={v.managerId} onChange={(e) => set("managerId", e.target.value)} aria-invalid={!!errors.managerId} disabled={lockManager}>
@@ -295,10 +301,11 @@ export function ProjectFormDialog({ open, onOpenChange, project }: { open: boole
           <Field
             label="Budgeted total cost (₹)"
             htmlFor="p-ec"
+            required
             error={errors.estimatedCost}
-            hint={v.estimatedCost ? formatINRShort(Number(v.estimatedCost)) : "Defaults to 78% of work order value"}
+            hint={v.estimatedCost ? formatINRShort(Number(v.estimatedCost)) : "All cost heads, as in the estimate"}
           >
-            <Input id="p-ec" type="number" min={0} step={1000} value={v.estimatedCost} onChange={(e) => set("estimatedCost", e.target.value)} aria-invalid={!!errors.estimatedCost} />
+            <Input id="p-ec" type="number" min={0} step={1000} value={v.estimatedCost} onChange={(e) => set("estimatedCost", e.target.value)} placeholder="e.g. 3900000" aria-invalid={!!errors.estimatedCost} />
           </Field>
           <Field
             label="Allotted man-days"
@@ -319,6 +326,14 @@ export function ProjectFormDialog({ open, onOpenChange, project }: { open: boole
             hint={`Charged for each man-day logged on the project${Number(v.operationalCostPerManDay) > 0 ? ` · ${formatINR(Number(v.operationalCostPerManDay))} / man-day` : ""}`}
           >
             <Input id="p-op" type="number" min={0} step={10} value={v.operationalCostPerManDay} onChange={(e) => set("operationalCostPerManDay", e.target.value)} aria-invalid={!!errors.operationalCostPerManDay} />
+          </Field>
+          <Field
+            label="Miscellaneous (% of work order)"
+            htmlFor="p-misc"
+            error={errors.miscPct}
+            hint={cv > 0 && Number(v.miscPct) > 0 ? `${formatINR(Math.round((cv * Number(v.miscPct)) / 100))} over the project, charged as work progresses` : "5% unless changed"}
+          >
+            <Input id="p-misc" type="number" min={0} max={100} step={0.5} value={v.miscPct} onChange={(e) => set("miscPct", e.target.value)} aria-invalid={!!errors.miscPct} />
           </Field>
           <Field label="Start date" htmlFor="p-start" required error={errors.startDate}>
             <Input id="p-start" type="date" value={v.startDate} onChange={(e) => set("startDate", e.target.value)} aria-invalid={!!errors.startDate} />
