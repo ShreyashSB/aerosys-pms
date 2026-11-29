@@ -78,7 +78,6 @@ function validate(v: Values): Errors<Values> {
   if (!v.name.trim()) e.name = "Project name is required";
   else if (v.name.trim().length < 4) e.name = "Name must be at least 4 characters";
   if (!v.clientName.trim()) e.clientName = "Client is required";
-  if (!v.site.trim()) e.site = "Site / location is required";
   if (!findCountry(v.country)) e.country = "Select a country";
   if (!v.state) e.state = "Select a state";
   if (!v.city) e.city = "Select the city so the project shows on the map";
@@ -136,7 +135,7 @@ export function ProjectFormDialog({ open, onOpenChange, project }: { open: boole
       code: vals.code.trim() || undefined,
       name: vals.name.trim(),
       clientName: vals.clientName.trim(),
-      site: vals.site.trim(),
+      site: vals.site.trim() || vals.city,
       country: vals.country,
       state: vals.state || null,
       city: vals.city || null,
@@ -218,9 +217,6 @@ export function ProjectFormDialog({ open, onOpenChange, project }: { open: boole
           <Field label="Client" htmlFor="p-client" required error={errors.clientName}>
             <CreatableSelect id="p-client" value={v.clientName} onChange={(x) => set("clientName", x)} options={clients} placeholder="Select client…" addLabel="Add new client…" newPlaceholder="Client company name" invalid={!!errors.clientName} />
           </Field>
-          <Field label="Site / area" htmlFor="p-site" required error={errors.site} hint="Building, campus or area. The city is picked below.">
-            <CreatableSelect id="p-site" value={v.site} onChange={(x) => set("site", x)} options={sites} placeholder="Select site…" addLabel="Add new site…" newPlaceholder="e.g. Hinjewadi Phase 2" invalid={!!errors.site} />
-          </Field>
           <Field label="Country" htmlFor="p-country" required error={errors.country}>
             <Select
               id="p-country"
@@ -266,6 +262,9 @@ export function ProjectFormDialog({ open, onOpenChange, project }: { open: boole
                 <option key={c.name}>{c.name}</option>
               ))}
             </Select>
+          </Field>
+          <Field label="Site / area" htmlFor="p-site" error={errors.site} hint="Optional. Building, campus or area, e.g. Chakan MIDC. Blank uses the city.">
+            <CreatableSelect id="p-site" value={v.site} onChange={(x) => set("site", x)} options={sites} placeholder="Select site…" addLabel="Add new site…" newPlaceholder="e.g. Hinjewadi Phase 2" invalid={!!errors.site} />
           </Field>
           <Field label="Client work order no." htmlFor="p-wo" hint="As on the annexure">
             <Input id="p-wo" value={v.workOrderNo} onChange={(e) => set("workOrderNo", e.target.value)} placeholder="e.g. WO/PMD/2026/041" />
