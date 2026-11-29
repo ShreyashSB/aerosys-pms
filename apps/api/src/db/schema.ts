@@ -67,7 +67,8 @@ export const projects = pgTable(
   'projects',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    code: text('code').notNull().unique(), // PRJ-2026-001, editable
+    /** Free text, typed by the user (any format); unique. Left blank, the app suggests PRJ-YYYY-NNN. */
+    code: text('code').notNull().unique(),
     name: text('name').notNull(),
     // Foreign keys: Postgres refuses a project that points at a client, site,
     // type or manager that doesn't exist, and refuses deleting one still in use.
@@ -76,15 +77,22 @@ export const projects = pgTable(
     projectTypeId: uuid('project_type_id').notNull().references(() => projectTypes.id),
     managerId: uuid('manager_id').notNull().references(() => employees.id),
     workOrderNo: text('work_order_no').notNull().default(''),
+    /** No longer shown in the app (replaced by work order date and end client); kept so older entries aren't lost. */
     poNo: text('po_no').notNull().default(''),
-    /** Date on the client's purchase order; empty until the PO arrives. */
+    /** No longer shown in the app; its value was copied into `work_order_date` when that column was added. */
     poDate: date('po_date', { mode: 'string' }),
+    /** Date on the client's work order; empty until known. */
+    workOrderDate: date('work_order_date', { mode: 'string' }),
+    /** The client's own customer, when Aerosys works through a contractor. Free text. */
+    endClient: text('end_client').notNull().default(''),
     contractValue: amount('contract_value').notNull(),
     estimatedCost: amount('estimated_cost').notNull(),
     allottedManDays: amount('allotted_man_days').notNull(),
     allottedExpenses: amount('allotted_expenses').notNull().default(0),
-    /** ₹ per calendar day of the project. */
+    /** ₹ per man-day logged on the project. */
     operationalCostPerManDay: amount('operational_cost_per_man_day').notNull().default(150),
+    /** Miscellaneous cost as a % of the work order value; 5% unless changed on the project. */
+    miscPct: numeric('misc_pct', { precision: 5, scale: 2, mode: 'number' }).notNull().default(5),
     startDate: date('start_date', { mode: 'string' }).notNull(),
     endDate: date('end_date', { mode: 'string' }).notNull(),
     /** Start of the current measurement (RA bill) period. */
@@ -271,15 +279,18 @@ export const projectBills = pgTable(
   ],
 );
 
-/** Other direct costs: sub-contract labour, equipment hire and the like. */
+/**
+ * Direct costs entered on a project at any time: incentives, DA, accommodation,
+ * travel allowance, electricity bills, sub-contract labour, equipment hire and the like.
+ */
 export const projectCosts = pgTable(
   'project_costs',
   {
     id: uuid('id').primaryKey().defaultRandom(),
     projectId: uuid('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
-    /** subcontract, hire or other. */
+    /** incentive, da, accommodation, travel, electricity, subcontract, hire or other. */
     type: text('type').notNull(),
-    description: text('description').notNull(),
+    description: text('description').notNull().default(''),
     amount: amount('amount').notNull(),
     date: date('date', { mode: 'string' }).notNull(),
     ...timestamps,

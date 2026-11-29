@@ -59,7 +59,7 @@ export interface Database {
   settings: AppSettings;
 }
 
-export const DB_VERSION = 8;
+export const DB_VERSION = 9;
 
 /** Deterministic PRNG so the seed is identical on every fresh load. */
 function mulberry32(seed: number) {
@@ -365,9 +365,10 @@ export function buildSeed(): Database {
       site: s.site,
       projectType: typeByProject[pi] ?? COMM,
       workOrderNo: `WO/${s.client.split(" ").map((w) => w[0]).join("").slice(0, 3).toUpperCase()}/${parseISODate(startDate).getFullYear()}/${String(41 + pi * 7).padStart(3, "0")}`,
-      poNo: s.status === "planning" ? "" : `PO-${450000 + pi * 1137}`,
-      poDate: s.status === "planning" ? null : addDays(startDate, -12),
+      workOrderDate: s.status === "planning" ? null : addDays(startDate, -12),
+      endClient: "",
       operationalCostPerManDay: 150,
+      miscPct: 5,
       managerId: E(s.manager),
       contractValue: s.value,
       estimatedCost: round(s.value * 0.78, 10000),
@@ -634,6 +635,12 @@ export function buildSeed(): Database {
     { id: "pc_1", projectId: "prj_3", type: "hire", description: "Scissor lift hire – 2 months", amount: 84000, date: d(-60) },
     { id: "pc_2", projectId: "prj_6", type: "subcontract", description: "Sub-contract insulation crew", amount: 96000, date: d(-45) },
     { id: "pc_3", projectId: "prj_1", type: "hire", description: "Crane & rigging for chiller shifting", amount: 45000, date: d(-100) },
+    { id: "pc_4", projectId: "prj_1", type: "da", description: "Site team DA – last month", amount: 38000, date: d(-30) },
+    { id: "pc_5", projectId: "prj_1", type: "accommodation", description: "Guest house near site", amount: 52000, date: d(-28) },
+    { id: "pc_6", projectId: "prj_1", type: "travel", description: "Team travel to site", amount: 21500, date: d(-55) },
+    { id: "pc_7", projectId: "prj_1", type: "electricity", description: "Site office electricity bill", amount: 6400, date: d(-20) },
+    { id: "pc_8", projectId: "prj_1", type: "incentive", description: "Commissioning milestone incentive", amount: 25000, date: d(-12) },
+    { id: "pc_9", projectId: "prj_3", type: "da", description: "", amount: 27000, date: d(-35) },
   ];
 
   // -------------------------------------------------------- engineer reviews

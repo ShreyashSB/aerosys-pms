@@ -9,7 +9,7 @@
  * results from `performance.ts` and explanations from `explain.ts`.
  */
 import { daysBetween } from "@/lib/dates";
-import type { AppSettings, AttendanceStatus, IdleReason, Instrument, ProjectionMethod } from "@/types/models";
+import type { AppSettings, AttendanceStatus, IdleReason, Instrument, ProjectCostType, ProjectionMethod } from "@/types/models";
 
 // ---------------------------------------------------------------- man-days
 
@@ -128,6 +128,38 @@ export function instrumentPerDayValue(i: Pick<Instrument, "assetValue" | "purcha
 /** Instrument charge to a project = per-day value × days deployed on it. */
 export function instrumentCharge(perDayValue: number, days: number) {
   return perDayValue * days;
+}
+
+/**
+ * Cost types entered on a project's Costs tab that count as "Incentives & allowances".
+ * Incentives are a cost to the company, like the allowances, so they reduce profit.
+ */
+export const ALLOWANCE_COST_TYPES = ["incentive", "da", "accommodation", "travel", "electricity"] as const;
+export type AllowanceCostType = (typeof ALLOWANCE_COST_TYPES)[number];
+
+export const PROJECT_COST_TYPE_LABEL: Record<ProjectCostType, string> = {
+  incentive: "Incentive",
+  da: "DA",
+  accommodation: "Accommodation",
+  travel: "Travel allowance",
+  electricity: "Electricity bill",
+  subcontract: "Sub-contract",
+  hire: "Equipment hire",
+  other: "Other",
+};
+
+export const isAllowanceCost = (type: ProjectCostType): type is AllowanceCostType => (ALLOWANCE_COST_TYPES as readonly string[]).includes(type);
+
+/** Miscellaneous cost defaults to 5% of the work order value; each project can change its %. */
+export const DEFAULT_MISC_PCT = 5;
+
+/**
+ * Miscellaneous cost to date = work order value × misc % × progress.
+ * It builds up as work is done, so the projected final cost carries the full % of the work order;
+ * a completed project carries the full % whatever its BOQ progress.
+ */
+export function miscCost(contractValue: number, miscPct: number, progress: number, completed: boolean) {
+  return contractValue * (Math.max(0, miscPct) / 100) * (completed ? 1 : Math.min(1, Math.max(0, progress)));
 }
 
 // ---------------------------------------------------------------- projection

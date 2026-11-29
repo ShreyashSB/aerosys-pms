@@ -60,20 +60,38 @@ describe('Employees and projects (e2e)', () => {
       .expect(409);
   });
 
-  it('saves the client PO date and clears it when sent blank', async () => {
+  it('saves the work order date and end client, and clears the date when sent blank', async () => {
     const created = await api()
       .post('/api/projects')
-      .send(project({ name: `PO dated ${run}`, poNo: 'PO-450012', poDate: '2026-10-20' }))
+      .send(project({ name: `WO dated ${run}`, workOrderDate: '2026-10-20', endClient: 'Tata Projects' }))
       .expect(201);
-    expect(created.body).toMatchObject({ poNo: 'PO-450012', poDate: '2026-10-20' });
+    expect(created.body).toMatchObject({ workOrderDate: '2026-10-20', endClient: 'Tata Projects' });
 
     const updated = await api()
       .put(`/api/projects/${created.body.id}`)
-      .send(project({ name: `PO dated ${run}`, code: created.body.code, poNo: 'PO-450012', poDate: '' }))
+      .send(project({ name: `WO dated ${run}`, code: created.body.code, workOrderDate: '', endClient: '' }))
       .expect(200);
-    expect(updated.body.poDate).toBeNull();
+    expect(updated.body).toMatchObject({ workOrderDate: null, endClient: '' });
 
-    await api().post('/api/projects').send(project({ name: `Bad PO date ${run}`, poDate: '20/10/2026' })).expect(400);
+    await api().post('/api/projects').send(project({ name: `Bad WO date ${run}`, workOrderDate: '20/10/2026' })).expect(400);
+  });
+
+  it('takes a project ID in any format', async () => {
+    const res = await api().post('/api/projects').send(project({ name: `Free ID ${run}`, code: `Aerosys Pune #14 (${run})` })).expect(201);
+    expect(res.body.code).toBe(`Aerosys Pune #14 (${run})`);
+  });
+
+  it('needs a budgeted total cost: there is no default', async () => {
+    const { estimatedCost: _e, ...noBudget } = project({ name: `No budget ${run}` });
+    await api().post('/api/projects').send(noBudget).expect(400);
+  });
+
+  it('keeps a miscellaneous % on the project, 5 unless set', async () => {
+    const def = await api().post('/api/projects').send(project({ name: `Misc default ${run}` })).expect(201);
+    expect(def.body.miscPct).toBe(5);
+    const set = await api().post('/api/projects').send(project({ name: `Misc set ${run}`, miscPct: 3.5 })).expect(201);
+    expect(set.body.miscPct).toBe(3.5);
+    await api().post('/api/projects').send(project({ name: `Misc bad ${run}`, miscPct: 120 })).expect(400);
   });
 
   it('creates a project, adding a new client and site to the dropdown lists', async () => {
@@ -86,7 +104,9 @@ describe('Employees and projects (e2e)', () => {
       operationalCostPerManDay: 150,
       periodStart: '2026-11-01',
       status: 'planning',
-      poDate: null,
+      workOrderDate: null,
+      endClient: '',
+      miscPct: 5,
     });
 
     const lookups = await api().get('/api/lookups').expect(200);

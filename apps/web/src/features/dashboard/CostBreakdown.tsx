@@ -14,7 +14,12 @@ export const COST_HEADS: Array<{ key: CostHead; label: string; hint: string }> =
   { key: "operational", label: "Operational charges", hint: "Man-days × operational cost per man-day" },
   { key: "bills", label: "Vendor bills", hint: "Entered by Accounts" },
   { key: "other", label: "Other direct costs", hint: "Hire, sub-contract…" },
+  { key: "allowances", label: "Incentives & allowances", hint: "Incentive, DA, accommodation, travel, electricity" },
+  { key: "misc", label: "Miscellaneous", hint: "% of work order value, built up with progress" },
 ];
+
+/** Heads shown only once something has been charged to them. */
+const OPTIONAL_HEADS: CostHead[] = ["other", "bills", "allowances", "misc"];
 
 /**
  * "What are we spending money on?" – bar per cost head (one hue: magnitude)
@@ -35,7 +40,7 @@ export function CostBreakdown({
 }) {
   const fmt = exact ? formatINR : formatINRShort;
   const [hover, setHover] = useState<CostHead | null>(null);
-  const heads = COST_HEADS.filter((h) => (h.key !== "other" && h.key !== "bills") || costs[h.key] > 0);
+  const heads = COST_HEADS.filter((h) => !OPTIONAL_HEADS.includes(h.key) || costs[h.key] > 0);
   const max = Math.max(1, ...heads.map((h) => costs[h.key]));
   const total = costs.total || 1;
   // Each head is coloured by its fixed position in COST_HEADS, so a head keeps its colour across projects.

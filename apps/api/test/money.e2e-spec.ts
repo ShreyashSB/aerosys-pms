@@ -104,9 +104,20 @@ describe('Money (e2e)', () => {
   it('records other project costs', async () => {
     const { body } = await api().post(`/api/projects/${projectId}/costs`).send({ type: 'hire', description: 'Crane hire', amount: 18000, date: '2026-03-05' }).expect(201);
     expect(body).toMatchObject({ type: 'hire', amount: 18000 });
-    await api().post(`/api/projects/${projectId}/costs`).send({ type: 'hire', description: '', amount: 1, date: '2026-03-05' }).expect(400);
+    await api().post(`/api/projects/${projectId}/costs`).send({ type: 'hire', description: 'Free lift', amount: 0, date: '2026-03-05' }).expect(400);
+    await api().post(`/api/projects/${projectId}/costs`).send({ type: 'bonus', amount: 100, date: '2026-03-05' }).expect(400);
     expect((await api().get(`/api/project-costs?projectId=${projectId}`).expect(200)).body).toHaveLength(1);
     await api().delete(`/api/project-costs/${body.id}`).expect(204);
+  });
+
+  it('records incentives, DA, accommodation, travel allowance and electricity bills, description optional', async () => {
+    const types = ['incentive', 'da', 'accommodation', 'travel', 'electricity'];
+    for (const type of types) {
+      const { body } = await api().post(`/api/projects/${projectId}/costs`).send({ type, amount: 1000, date: '2026-03-06' }).expect(201);
+      expect(body).toMatchObject({ type, description: '', amount: 1000 });
+    }
+    const rows = (await api().get(`/api/project-costs?projectId=${projectId}`).expect(200)).body as Array<{ id: string; type: string }>;
+    for (const r of rows.filter((x) => types.includes(x.type))) await api().delete(`/api/project-costs/${r.id}`).expect(204);
   });
 
   it('deletes expenses, bills and costs with their project', async () => {

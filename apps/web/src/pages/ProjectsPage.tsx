@@ -55,7 +55,7 @@ export function ProjectsPage() {
           (!manager || p.managerId === manager) &&
           (!client || p.clientName === client) &&
           (!type || p.projectType === type) &&
-          includesText([p.name, p.clientName, p.site, p.code, p.workOrderNo, p.poNo], q),
+          includesText([p.name, p.clientName, p.site, p.code, p.workOrderNo, p.endClient], q),
       ),
     [projects, status, manager, client, type, q],
   );

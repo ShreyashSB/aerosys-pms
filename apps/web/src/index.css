@@ -45,7 +45,7 @@
   --color-inout-in: #a9cbf2; --color-inout-out: #1f5fae; --color-inout-net: #0f1729;
 
   /* parts of a whole ("What we are spending on"): one blue, strongest first */
-  --color-seq-1: #1f5fae; --color-seq-2: #3d82d6; --color-seq-3: #79aeea; --color-seq-4: #a9cbf2; --color-seq-5: #c9def6; --color-seq-6: #e1ecf9;
+  --color-seq-1: #1f5fae; --color-seq-2: #3d82d6; --color-seq-3: #79aeea; --color-seq-4: #a9cbf2; --color-seq-5: #c9def6; --color-seq-6: #e1ecf9; --color-seq-7: #5b98e0; --color-seq-8: #93bdee;
 
   --animate-in: fade-in 0.15s ease-out;
   --animate-slide-in: slide-in 0.2s ease-out;
@@ -95,7 +95,7 @@
    * "Earned value across N projects": earned area + cost line. "In and out, week by week": earned in, cost out, net line. */
   --color-trend-earned: #4f94e6; --color-trend-cost: #f07c4e;
   --color-inout-in: #2c5f9c; --color-inout-out: #8cbcf2; --color-inout-net: #e6ebf2;
-  --color-seq-1: #8cbcf2; --color-seq-2: #5c9ee8; --color-seq-3: #3a78c2; --color-seq-4: #2c5f9c; --color-seq-5: #244d7e; --color-seq-6: #1d3d63;
+  --color-seq-1: #8cbcf2; --color-seq-2: #5c9ee8; --color-seq-3: #3a78c2; --color-seq-4: #2c5f9c; --color-seq-5: #244d7e; --color-seq-6: #1d3d63; --color-seq-7: #4a8bd6; --color-seq-8: #33689f;
 }
 
 /* High contrast for phones used outdoors in bright sun: near-black text, darker accents, borders you can see. */
@@ -133,7 +133,7 @@
    * "Earned value across N projects": earned area + cost line. "In and out, week by week": earned in, cost out, net line. */
   --color-trend-earned: #1f5fb0; --color-trend-cost: #c4501f;
   --color-inout-in: #86ade0; --color-inout-out: #0b3d7a; --color-inout-net: #000000;
-  --color-seq-1: #0b3d7a; --color-seq-2: #1f5fb0; --color-seq-3: #4f86cc; --color-seq-4: #86ade0; --color-seq-5: #b3cdee; --color-seq-6: #d6e4f6;
+  --color-seq-1: #0b3d7a; --color-seq-2: #1f5fb0; --color-seq-3: #4f86cc; --color-seq-4: #86ade0; --color-seq-5: #b3cdee; --color-seq-6: #d6e4f6; --color-seq-7: #3672be; --color-seq-8: #6a9ad6;
 }
 [data-theme="sunlight"] body { font-weight: 500; }
 
