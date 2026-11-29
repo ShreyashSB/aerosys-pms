@@ -69,7 +69,8 @@ export function ProjectDetailPage() {
   const canLog = can(user.role, "log.create") && isManager && open;
   const canEditBoq = can(user.role, "boq.edit") && isManager && project.status !== "archived";
   const canAddExpense = can(user.role, "expense.create") && open;
-  const canEditCosts = can(user.role, "project.costs.edit");
+  // Accounts on any project; Management and a project's own PM through canManageProject.
+  const canEditCosts = can(user.role, "project.costs.edit") && (user.role === "accounts" || isManager);
   // Closing a project prompts its manager to review the team (the edit form sends ?review=1).
   const canReview = can(user.role, "engineer.review") && isManager && project.status === "completed";
   const unreviewed = canReview ? projectTeam(project, data).filter((m) => !m.review).length : 0;

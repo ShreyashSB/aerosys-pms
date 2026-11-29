@@ -44,12 +44,14 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'expense.viewAll',
     'instrument.view', 'instrument.viewAll', 'instrument.manage', 'engineer.view', 'engineer.manage',
     'employee.view', 'employee.manage', 'report.view', 'settings.manage', 'boq.edit', 'log.create', 'document.upload',
-    'engineer.review', 'history.view', 'attendance.track',
+    'engineer.review', 'history.view', 'attendance.track', 'project.costs.edit',
   ],
   project_manager: [
     'project.edit', 'project.progress', 'project.assign', 'finance.view',
     'instrument.view', 'instrument.viewAll', 'instrument.manage', 'engineer.view', 'boq.edit', 'log.create', 'document.upload',
     'rates.view', 'engineer.review', 'history.view', 'attendance.track',
+    // Incentives, DA, accommodation, travel, electricity and other direct costs, on their own projects only (@ProjectScope).
+    'project.costs.edit',
   ],
   site_engineer: ['project.progress', 'instrument.view'],
   accounts: [

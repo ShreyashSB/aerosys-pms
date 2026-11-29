@@ -66,6 +66,8 @@ export function CostsTab({
             <CardTitle>Budget / allotted vs actual / consumed</CardTitle>
             <CardDescription>Progress to date: {formatPct(p.progress * 100)} — consumption should stay roughly in step</CardDescription>
           </div>
+          {/* Also at the top of the tab, so incentives and allowances are easy to find without scrolling. */}
+          {canEdit && <Button size="sm" onClick={() => setOpen(true)}><Plus /> Add cost</Button>}
         </CardHeader>
         <CardContent className="px-0">
           {/* Phones: one block per line, so nothing scrolls sideways. */}
@@ -193,7 +195,7 @@ export function CostsTab({
         <CardHeader>
           <div>
             <CardTitle>Incentives, allowances & other costs</CardTitle>
-            <CardDescription>Incentive, DA, accommodation, travel allowance, electricity bills, sub-contract and hire. Add them at any time; each counts towards cost and profit from its date</CardDescription>
+            <CardDescription>Incentive, DA, accommodation, travel allowance, electricity bills, sub-contract and hire. Add them at any time with Add cost; each counts towards cost and profit from its date</CardDescription>
           </div>
           {canEdit && <Button size="sm" onClick={() => setOpen(true)}><Plus /> Add cost</Button>}
         </CardHeader>
