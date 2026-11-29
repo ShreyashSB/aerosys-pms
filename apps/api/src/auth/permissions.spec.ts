@@ -14,9 +14,13 @@ describe('permissions', () => {
     expect(can('site_engineer', 'log.create')).toBe(false);
   });
 
-  it('lets only Accounts record money: expenses, bills and invoices, other project costs', () => {
-    for (const p of ['expense.create', 'bill.manage', 'project.costs.edit'] as const) {
+  it('lets only Accounts record expenses, bills and invoices', () => {
+    for (const p of ['expense.create', 'bill.manage'] as const) {
       expect(ROLES.filter((r) => can(r, p))).toEqual(['accounts']);
     }
+  });
+
+  it('lets Management, PMs and Accounts add incentives, allowances and other project costs', () => {
+    expect(ROLES.filter((r) => can(r, 'project.costs.edit'))).toEqual(['management', 'project_manager', 'accounts']);
   });
 });

@@ -8,7 +8,7 @@ export type Permission =
   | "project.delete"
   | "project.progress"
   | "project.assign"
-  | "project.costs.edit" // other project costs (Accounts only)
+  | "project.costs.edit" // incentives, allowances and other direct costs (Accounts, Management, a PM on own projects)
   | "finance.view" // contract value, costs, profit
   | "rates.view" // employee daily cost rates & wages
   | "boq.edit"
@@ -37,12 +37,12 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "expense.viewAll",
     "instrument.view", "instrument.viewAll", "instrument.manage", "engineer.view", "engineer.manage",
     "employee.view", "employee.manage", "report.view", "settings.manage", "boq.edit", "log.create", "document.upload",
-    "engineer.review", "history.view", "attendance.track",
+    "engineer.review", "history.view", "attendance.track", "project.costs.edit",
   ],
   project_manager: [
     "project.edit", "project.progress", "project.assign", "finance.view",
     "instrument.view", "instrument.viewAll", "instrument.manage", "engineer.view", "boq.edit", "log.create", "document.upload",
-    "rates.view", "engineer.review", "history.view", "attendance.track",
+    "rates.view", "engineer.review", "history.view", "attendance.track", "project.costs.edit",
   ],
   site_engineer: ["project.progress", "instrument.view"],
   accounts: [

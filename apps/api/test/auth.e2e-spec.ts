@@ -113,14 +113,20 @@ describe('Auth and roles (e2e)', () => {
     expect(log.body.createdById).toBe(pm.employeeId);
   });
 
-  it('lets only Accounts record expenses, bills and other costs', async () => {
+  it('lets only Accounts record expenses and bills', async () => {
     const otherProject = (await admin().post('/api/projects').send(project(otherPm.employeeId, 'Sunrise Tower')).expect(201)).body.id;
     const claim = { projectId, employeeId: engineer.employeeId, category: 'Food', amount: 300, date: '2026-02-03' };
     for (const someone of [admin, pm.api, engineer.api]) {
       await someone().post('/api/expenses').send(claim).expect(403);
       await someone().post(`/api/projects/${projectId}/bills`).send({ kind: 'vendor_bill', number: `B-${run}`, party: 'Daikin', amount: 1000, date: '2026-02-03' }).expect(403);
-      await someone().post(`/api/projects/${projectId}/costs`).send({ type: 'hire', description: 'Crane', amount: 1000, date: '2026-02-03' }).expect(403);
     }
+    // Project costs (incentives, DA, …): Management and Accounts anywhere, a PM on their own projects only, never a site engineer.
+    const cost = { type: 'da', amount: 1000, date: '2026-02-03' };
+    await engineer.api().post(`/api/projects/${projectId}/costs`).send(cost).expect(403);
+    await pm.api().post(`/api/projects/${otherProject}/costs`).send(cost).expect(403);
+    await pm.api().post(`/api/projects/${projectId}/costs`).send(cost).expect(201);
+    await admin().post(`/api/projects/${otherProject}/costs`).send(cost).expect(201);
+    await accounts().post(`/api/projects/${otherProject}/costs`).send(cost).expect(201);
     // Accounts records for anyone, on any project, and can remove a wrong entry.
     const recorded = await accounts().post('/api/expenses').send({ ...claim, projectId: otherProject }).expect(201);
     expect(recorded.body.status).toBeUndefined();
