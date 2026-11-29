@@ -47,7 +47,8 @@ export type ProjectStatus = "planning" | "active" | "on_hold" | "completed" | "a
 
 export interface Project {
   id: ID;
-  code: string; // PRJ-2026-001
+  /** Free text in any format, e.g. PRJ-2026-001 or AER/PUNE/14. */
+  code: string;
   name: string;
   clientName: string;
   /** Free-text site or area, e.g. "Hinjewadi Phase 2". */
@@ -66,12 +67,14 @@ export interface Project {
   projectType: string;
   /** Client's work order number (as on the annexure). */
   workOrderNo: string;
-  /** Client's purchase order number. */
-  poNo: string;
-  /** Date on the client's purchase order; null until the PO arrives. */
-  poDate: ISODate | null;
+  /** Date on the client's work order; null until known. */
+  workOrderDate: ISODate | null;
+  /** The client's own customer, when Aerosys works through a contractor. Free text. */
+  endClient: string;
   /** Operational cost in ₹ per man-day logged on the project. Replaces the management charge. */
   operationalCostPerManDay: number;
+  /** Miscellaneous cost as a % of the work order value (5% unless changed). */
+  miscPct: number;
   /** Man-days allotted in the estimate – the PPI baseline. */
   allottedManDays: number;
   /** Budget for site expenses (travel, stay, consumables…). */
@@ -221,9 +224,12 @@ export interface ProjectBill {
   createdAt: ISODateTime;
 }
 
-export type ProjectCostType = "subcontract" | "hire" | "other";
+export type ProjectCostType = "incentive" | "da" | "accommodation" | "travel" | "electricity" | "subcontract" | "hire" | "other";
 
-/** Other direct project costs not covered by expenses (e.g. sub-contract labour, crane hire). */
+/**
+ * Direct project costs entered at any time: incentives, DA, accommodation, travel allowance,
+ * electricity bills, sub-contract labour, crane hire and the like. All of them are company costs.
+ */
 export interface ProjectCost {
   id: ID;
   projectId: ID;

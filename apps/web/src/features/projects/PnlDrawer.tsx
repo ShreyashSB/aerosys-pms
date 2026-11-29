@@ -3,7 +3,8 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { HealthBadge } from "@/components/common/Health";
 import { profitHealth } from "@/domain/health";
 import { PROJECTION_LABEL } from "@/domain/assumptions";
-import type { CostHeads } from "@/domain/performance";
+import type { AllowanceBreakdown, CostHeads } from "@/domain/performance";
+import { ALLOWANCE_COST_TYPES, PROJECT_COST_TYPE_LABEL } from "@/domain/assumptions";
 import { formatINR, formatPct } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { AppSettings } from "@/types/models";
@@ -12,6 +13,10 @@ export interface PnlData {
   title: string;
   contractValue: number;
   costs: CostHeads;
+  /** Splits the "Incentives & allowances" head into one line per type. */
+  allowancesByType?: AllowanceBreakdown;
+  /** Shown next to the Miscellaneous line (one project only). */
+  miscPct?: number;
   earnedValue: number;
   remainingCost: number;
   finalCost: number;
@@ -44,6 +49,12 @@ export function PnlStatement({ data, settings }: { data: PnlData; settings: AppS
   ];
   if (c.bills > 0) lines.push(["Vendor bills", c.bills]);
   if (c.other > 0) lines.push(["Other direct costs", c.other]);
+  if (c.allowances > 0) {
+    const by = data.allowancesByType;
+    if (by) for (const t of ALLOWANCE_COST_TYPES) if (by[t] > 0) lines.push([t === "incentive" ? "Incentives" : PROJECT_COST_TYPE_LABEL[t], by[t]]);
+    else lines.push(["Incentives & allowances", c.allowances]);
+  }
+  if (c.misc > 0) lines.push([data.miscPct !== undefined ? `Miscellaneous (${formatPct(data.miscPct, 1)} of work order × progress)` : "Miscellaneous", c.misc]);
   const health = profitHealth(data.finalMarginPct, settings);
 
   return (

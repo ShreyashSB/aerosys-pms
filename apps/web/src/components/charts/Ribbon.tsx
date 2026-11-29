@@ -33,4 +33,4 @@ export function Ribbon({
 }
 
 /** Sequential blues for parts of a whole, first head strongest. Values live in index.css per theme. */
-export const SEQUENTIAL = ["var(--color-seq-1)", "var(--color-seq-2)", "var(--color-seq-3)", "var(--color-seq-4)", "var(--color-seq-5)", "var(--color-seq-6)"];
+export const SEQUENTIAL = ["var(--color-seq-1)", "var(--color-seq-2)", "var(--color-seq-3)", "var(--color-seq-4)", "var(--color-seq-5)", "var(--color-seq-6)", "var(--color-seq-7)", "var(--color-seq-8)"];

@@ -8,8 +8,8 @@ import { findCity, findCountry, findState } from "@/domain/places";
 
 export type ProjectInput = Pick<
   Project,
-  | "name" | "clientName" | "site" | "country" | "state" | "city" | "projectType" | "workOrderNo" | "poNo" | "poDate" | "managerId" | "contractValue" | "estimatedCost"
-  | "allottedManDays" | "allottedExpenses" | "operationalCostPerManDay" | "startDate" | "endDate" | "description" | "status"
+  | "name" | "clientName" | "site" | "country" | "state" | "city" | "projectType" | "workOrderNo" | "workOrderDate" | "endClient" | "managerId" | "contractValue" | "estimatedCost"
+  | "allottedManDays" | "allottedExpenses" | "operationalCostPerManDay" | "miscPct" | "startDate" | "endDate" | "description" | "status"
 > & { /** Project ID; generated when left blank. */ code?: string };
 
 function validate(input: ProjectInput) {
@@ -19,6 +19,8 @@ function validate(input: ProjectInput) {
   if (!(input.allottedManDays > 0)) throw new ApiError("Allotted man-days must be greater than zero");
   if (input.allottedExpenses < 0) throw new ApiError("Allotted expenses cannot be negative");
   if (input.operationalCostPerManDay < 0) throw new ApiError("Operational cost cannot be negative");
+  if (!(input.miscPct >= 0 && input.miscPct <= 100)) throw new ApiError("Miscellaneous must be between 0 and 100%");
+  if (!(input.estimatedCost >= 0)) throw new ApiError("Budgeted total cost is required");
   if (!input.projectType.trim()) throw new ApiError("Project type is required");
   checkLocation(input);
 }

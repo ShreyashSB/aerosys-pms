@@ -63,6 +63,10 @@ const STATUS: Record<string, string> = {
   leave: 'Leave',
 };
 
+const COST_TYPE_LABEL: Record<string, string> = {
+  incentive: 'Incentive', da: 'DA', accommodation: 'Accommodation', travel: 'Travel allowance', electricity: 'Electricity bill',
+  subcontract: 'Sub-contract', hire: 'Equipment hire', other: 'Other',
+};
 const short = (text: string, max = 60) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
 
 /** One loader per kind of record the history follows. The key is stored in audit_log.entity. */
@@ -116,13 +120,14 @@ export const AUDIT_ENTITIES = {
         projectType: await nameOf(db, projectTypes, p.projectTypeId),
         manager: await employeeName(db, p.managerId),
         workOrderNo: p.workOrderNo,
-        poNo: p.poNo,
-        poDate: p.poDate,
+        workOrderDate: p.workOrderDate,
+        endClient: p.endClient,
         contractValue: p.contractValue,
         estimatedCost: p.estimatedCost,
         allottedManDays: p.allottedManDays,
         allottedExpenses: p.allottedExpenses,
         operationalCostPerManDay: p.operationalCostPerManDay,
+        miscPct: p.miscPct,
         startDate: p.startDate,
         endDate: p.endDate,
         periodStart: p.periodStart,
@@ -230,10 +235,11 @@ export const AUDIT_ENTITIES = {
   },
 
   async project_cost(db, id) {
+    // Labels as the Costs tab shows them; an entry's description may be blank.
     const [c] = await db.select().from(projectCosts).where(eq(projectCosts.id, id));
     if (!c) return null;
     return {
-      label: short(c.description),
+      label: short(c.description || COST_TYPE_LABEL[c.type] || c.type),
       projectId: c.projectId,
       values: { type: c.type, description: c.description, amount: c.amount, date: c.date },
     };

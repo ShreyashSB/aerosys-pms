@@ -1,5 +1,5 @@
 {
-  "id": "eaa3cf71-ae4e-434b-9f5c-e3067ca1faba",
+  "id": "3366adf2-5d34-4e2b-bb00-df2f9ddded88",
   "prevId": "554a982e-10fc-45f1-b6dc-5d2d26730920",
   "version": "7",
   "dialect": "postgresql",
@@ -1418,12 +1418,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "calibration_renewal_date": {
-          "name": "calibration_renewal_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
         "status": {
           "name": "status",
           "type": "text",
@@ -1883,7 +1877,8 @@
           "name": "description",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "default": "''"
         },
         "amount": {
           "name": "amount",
@@ -2195,6 +2190,19 @@
           "primaryKey": false,
           "notNull": false
         },
+        "work_order_date": {
+          "name": "work_order_date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "end_client": {
+          "name": "end_client",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
         "contract_value": {
           "name": "contract_value",
           "type": "numeric(14, 2)",
@@ -2226,6 +2234,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": 150
+        },
+        "misc_pct": {
+          "name": "misc_pct",
+          "type": "numeric(5, 2)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 5
         },
         "start_date": {
           "name": "start_date",
