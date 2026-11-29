@@ -83,6 +83,12 @@ export const useSetProjectStatus = () =>
     [qk.projects],
     { upsert: qk.projects },
   );
+export const useSetProjectLocation = () =>
+  useServiceMutation(
+    ({ id, location }: { id: string; location: Parameters<typeof projectService.setLocation>[1] }) => projectService.setLocation(id, location),
+    [qk.projects],
+    { upsert: qk.projects },
+  );
 export const useDeleteProject = () =>
   useServiceMutation(projectService.remove, [
     qk.projects, qk.assignments, qk.expenses, qk.projectCosts, qk.deployments, qk.instruments,
