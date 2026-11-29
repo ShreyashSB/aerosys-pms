@@ -4,10 +4,11 @@ import { todayISO } from "@/lib/dates";
 import { uid } from "@/lib/utils";
 import type { Project, ProjectStatus } from "@/types/models";
 import { pushNotification } from "./notificationService";
+import { findCity, findCountry, findState } from "@/domain/places";
 
 export type ProjectInput = Pick<
   Project,
-  | "name" | "clientName" | "site" | "projectType" | "workOrderNo" | "poNo" | "poDate" | "managerId" | "contractValue" | "estimatedCost"
+  | "name" | "clientName" | "site" | "country" | "state" | "city" | "projectType" | "workOrderNo" | "poNo" | "poDate" | "managerId" | "contractValue" | "estimatedCost"
   | "allottedManDays" | "allottedExpenses" | "operationalCostPerManDay" | "startDate" | "endDate" | "description" | "status"
 > & { /** Project ID; generated when left blank. */ code?: string };
 
@@ -19,6 +20,16 @@ function validate(input: ProjectInput) {
   if (input.allottedExpenses < 0) throw new ApiError("Allotted expenses cannot be negative");
   if (input.operationalCostPerManDay < 0) throw new ApiError("Operational cost cannot be negative");
   if (!input.projectType.trim()) throw new ApiError("Project type is required");
+  checkLocation(input);
+}
+
+export type ProjectLocation = Pick<Project, "country"> & { state: string; city: string };
+
+/** Same rule as the API: the place must come from the built-in list. */
+function checkLocation(l: Pick<Project, "country" | "state" | "city">) {
+  if (!findCountry(l.country)) throw new ApiError("Pick a country from the list");
+  if (l.state && !findState(l.country, l.state)) throw new ApiError("Pick a state from the list");
+  if (l.city && !findCity(l.country, l.state, l.city)) throw new ApiError("Pick a city from the list for this state");
 }
 
 /** Adds a value typed with "Add new" to its dropdown list, ignoring case-only duplicates. */
@@ -132,6 +143,19 @@ export const projectService = {
       if (!p) throw new ApiError("Project not found", 404);
       p.status = status;
       p.updatedAt = new Date().toISOString();
+      return clone(p);
+    });
+  },
+
+  // PATCH /api/projects/:id/location – just the place, e.g. confirming a suggested city on the map
+  async setLocation(id: string, location: ProjectLocation): Promise<Project> {
+    await simulateLatency();
+    if (!location.state || !location.city) throw new ApiError("Pick a state and city");
+    checkLocation(location);
+    return db.write((data) => {
+      const p = data.projects.find((x) => x.id === id);
+      if (!p) throw new ApiError("Project not found", 404);
+      Object.assign(p, { country: location.country, state: location.state, city: location.city, updatedAt: new Date().toISOString() });
       return clone(p);
     });
   },

@@ -75,6 +75,13 @@ export const projects = pgTable(
     siteId: uuid('site_id').notNull().references(() => sites.id),
     projectTypeId: uuid('project_type_id').notNull().references(() => projectTypes.id),
     managerId: uuid('manager_id').notNull().references(() => employees.id),
+    /**
+     * Where the project is, picked from the built-in list in src/projects/places.ts so every project can go on the
+     * map. State and city stay empty on projects created before the list existed, until someone picks a city.
+     */
+    country: text('country').notNull().default('India'),
+    state: text('state'),
+    city: text('city'),
     workOrderNo: text('work_order_no').notNull().default(''),
     poNo: text('po_no').notNull().default(''),
     /** Date on the client's purchase order; empty until the PO arrives. */

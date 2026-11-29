@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Archive, Eye, FolderKanban, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { Archive, Eye, FolderKanban, List, Map as MapIcon, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { useCurrentUser } from "@/auth/AuthContext";
 import { can, canManageProject } from "@/auth/permissions";
 import { useScopedData } from "@/hooks/useAppData";
@@ -19,11 +19,15 @@ import { Select } from "@/components/ui/input";
 import { Progress } from "@/components/ui/misc";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown";
 import { ProjectFormDialog } from "@/features/projects/ProjectFormDialog";
+import { Skeleton } from "@/components/ui/misc";
 import { cn, includesText } from "@/lib/utils";
 import { formatINRShort, formatPct, formatPerMd } from "@/lib/format";
 import { runningPpiHealth, TONE_CLASSES } from "@/domain/health";
 import { HealthBadge } from "@/components/common/Health";
 import type { Project, ProjectStatus } from "@/types/models";
+
+// The map library is only downloaded when someone opens the map.
+const ProjectMap = lazy(() => import("@/features/projects/ProjectMap").then((m) => ({ default: m.ProjectMap })));
 
 /** Projects where work is under way, so a health reading is meaningful. */
 const isRunning = (p: Project) => p.status === "active" || p.status === "on_hold";
@@ -34,6 +38,9 @@ export function ProjectsPage() {
   const navigate = useNavigate();
   const filters = useUrlState(["q", "status", "manager", "client", "type"] as const);
   const { q, status, manager, client, type } = filters.values;
+  // List or map; kept in the URL (outside the filters, so "Clear filters" keeps the view) so a map link can be shared.
+  const viewState = useUrlState(["view"] as const);
+  const view = viewState.values.view === "map" ? "map" : "list";
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Project | undefined>();
   const [deleting, setDeleting] = useState<Project | null>(null);
@@ -55,7 +62,7 @@ export function ProjectsPage() {
           (!manager || p.managerId === manager) &&
           (!client || p.clientName === client) &&
           (!type || p.projectType === type) &&
-          includesText([p.name, p.clientName, p.site, p.code, p.workOrderNo, p.poNo], q),
+          includesText([p.name, p.clientName, p.site, p.city ?? "", p.code, p.workOrderNo, p.poNo], q),
       ),
     [projects, status, manager, client, type, q],
   );
@@ -181,11 +188,14 @@ export function ProjectsPage() {
         description={`${rows.length} of ${projects.filter((p) => p.status !== "archived").length} projects`}
         breadcrumbs={[{ label: "Dashboard", to: "/" }, { label: "Projects" }]}
         actions={
-          can(user.role, "project.create") && (
-            <Button onClick={() => { setEditing(undefined); setFormOpen(true); }}>
-              <Plus /> Create project
-            </Button>
-          )
+          <>
+            <ViewToggle value={view} onChange={(v) => viewState.set("view", v === "map" ? "map" : "")} />
+            {can(user.role, "project.create") && (
+              <Button onClick={() => { setEditing(undefined); setFormOpen(true); }}>
+                <Plus /> Create project
+              </Button>
+            )}
+          </>
         }
       />
 
@@ -219,6 +229,20 @@ export function ProjectsPage() {
         </Select>
       </FilterBar>
 
+      {view === "map" ? (
+        data.isLoading ? (
+          <Skeleton className="h-[62vh] min-h-80 lg:h-[600px]" />
+        ) : (
+          <Suspense fallback={<Skeleton className="h-[62vh] min-h-80 lg:h-[600px]" />}>
+          <ProjectMap
+            projects={rows}
+            progressOf={(p) => data.perf.get(p.id)?.progress ?? 0}
+            canEdit={(p) => can(user.role, "project.edit") && canManageProject(user, p)}
+            onPickCity={(p) => { setEditing(p); setFormOpen(true); }}
+          />
+          </Suspense>
+        )
+      ) : (
       <DataTable
         rows={rows}
         columns={columns}
@@ -264,6 +288,7 @@ export function ProjectsPage() {
           />
         }
       />
+      )}
 
       <ProjectFormDialog open={formOpen} onOpenChange={setFormOpen} project={editing} />
       <ConfirmDialog
@@ -285,6 +310,32 @@ export function ProjectsPage() {
         loading={remove.isPending}
         onConfirm={() => deleting && remove.mutate(deleting.id, { onSuccess: () => { toast.success("Project deleted"); setDeleting(null); } })}
       />
+    </div>
+  );
+}
+
+/** List / Map switch for the projects page. */
+function ViewToggle({ value, onChange }: { value: "list" | "map"; onChange: (v: "list" | "map") => void }) {
+  const options = [
+    { v: "list" as const, label: "List", icon: List },
+    { v: "map" as const, label: "Map", icon: MapIcon },
+  ];
+  return (
+    <div className="inline-flex rounded-full bg-muted p-0.5" role="group" aria-label="Show projects as">
+      {options.map(({ v, label, icon: Icon }) => (
+        <button
+          key={v}
+          type="button"
+          aria-pressed={value === v}
+          onClick={() => onChange(v)}
+          className={cn(
+            "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors [&_svg]:size-4",
+            value === v ? "bg-surface text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          <Icon /> {label}
+        </button>
+      ))}
     </div>
   );
 }

@@ -134,6 +134,36 @@ describe('Employees and projects (e2e)', () => {
     await api().get(`/api/projects/${id}`).expect(404);
   });
 
+  it('saves a city from the built-in list and refuses one that is not in it', async () => {
+    const created = await api().post('/api/projects').send(project({ name: `Mapped ${run}`, state: 'Maharashtra', city: 'Pune' })).expect(201);
+    expect(created.body).toMatchObject({ country: 'India', state: 'Maharashtra', city: 'Pune' });
+
+    const bad = await api().post('/api/projects').send(project({ name: `Nowhere ${run}`, state: 'Karnataka', city: 'Pune' })).expect(400);
+    expect(bad.body.errors).toEqual([expect.objectContaining({ field: 'city' })]);
+    await api().post('/api/projects').send(project({ name: `No state ${run}`, city: 'Pune' })).expect(400);
+  });
+
+  it('leaves the city empty on projects saved without one, and sets it on its own later', async () => {
+    const created = await api().post('/api/projects').send(project({ name: `Unplaced ${run}` })).expect(201);
+    expect(created.body).toMatchObject({ country: 'India', state: null, city: null });
+    const id = created.body.id;
+
+    const placed = await api().patch(`/api/projects/${id}/location`).send({ state: 'Karnataka', city: 'Bengaluru' }).expect(200);
+    expect(placed.body).toMatchObject({ name: `Unplaced ${run}`, country: 'India', state: 'Karnataka', city: 'Bengaluru' });
+    await api().patch(`/api/projects/${id}/location`).send({ state: 'Karnataka', city: '' }).expect(400);
+
+    // The change shows in the history like any other edit.
+    const history = await api().get(`/api/history?projectId=${id}`).expect(200);
+    const fields = (history.body.entries as Array<{ changes: Array<{ field: string }> }>).flatMap((i) => i.changes.map((c) => c.field));
+    expect(fields).toContain('city');
+  });
+
+  it('does not let a site engineer change a project location (403)', async () => {
+    const created = await api().post('/api/projects').send(project({ name: `Engineer cannot move ${run}` })).expect(201);
+    const engineer = await signIn(app, 'site_engineer');
+    await engineer.api().patch(`/api/projects/${created.body.id}/location`).send({ state: 'Maharashtra', city: 'Pune' }).expect(403);
+  });
+
   it('answers 400 for a malformed id', async () => {
     await api().get('/api/projects/not-a-uuid').expect(400);
   });
