@@ -36,8 +36,8 @@ export function ProjectsPage() {
   const { user } = useCurrentUser();
   const data = useScopedData();
   const navigate = useNavigate();
-  const filters = useUrlState(["q", "status", "manager", "client", "type"] as const);
-  const { q, status, manager, client, type } = filters.values;
+  const filters = useUrlState(["q", "status", "manager", "client", "type", "city"] as const);
+  const { q, status, manager, client, type, city } = filters.values;
   // List or map; kept in the URL (outside the filters, so "Clear filters" keeps the view) so a map link can be shared.
   const viewState = useUrlState(["view"] as const);
   const view = viewState.values.view === "map" ? "map" : "list";
@@ -53,6 +53,7 @@ export function ProjectsPage() {
   const managers = useMemo(() => [...new Set(projects.map((p) => p.managerId))].map((id) => data.employeeById.get(id)!).filter(Boolean), [projects, data.employeeById]);
   const clients = useMemo(() => [...new Set(projects.map((p) => p.clientName))].sort(), [projects]);
   const types = useMemo(() => [...new Set(projects.map((p) => p.projectType))].sort(), [projects]);
+  const cities = useMemo(() => [...new Set(projects.map((p) => p.city).filter((c): c is string => !!c))].sort(), [projects]);
 
   const rows = useMemo(
     () =>
@@ -62,9 +63,10 @@ export function ProjectsPage() {
           (!manager || p.managerId === manager) &&
           (!client || p.clientName === client) &&
           (!type || p.projectType === type) &&
+          (!city || p.city === city) &&
           includesText([p.name, p.clientName, p.site, p.city ?? "", p.code, p.workOrderNo, p.poNo], q),
       ),
-    [projects, status, manager, client, type, q],
+    [projects, status, manager, client, type, city, q],
   );
 
   const columns: Column<Project>[] = [
@@ -185,7 +187,7 @@ export function ProjectsPage() {
     <div>
       <PageHeader
         title={user.role === "management" || user.role === "accounts" ? "Projects" : "My Projects"}
-        description={`${rows.length} of ${projects.filter((p) => p.status !== "archived").length} projects`}
+        description={`${rows.length} of ${projects.filter((p) => p.status !== "archived").length} projects${city ? ` in ${city}` : ""}`}
         breadcrumbs={[{ label: "Dashboard", to: "/" }, { label: "Projects" }]}
         actions={
           <>
@@ -221,6 +223,12 @@ export function ProjectsPage() {
             <option key={c}>{c}</option>
           ))}
         </Select>
+        <Select value={city} onChange={(e) => filters.set("city", e.target.value)} className="w-auto min-w-36 max-w-60" aria-label="Filter by city">
+          <option value="">All cities</option>
+          {cities.map((c) => (
+            <option key={c}>{c}</option>
+          ))}
+        </Select>
         <Select value={type} onChange={(e) => filters.set("type", e.target.value)} className="w-auto min-w-36 max-w-60" aria-label="Filter by project type">
           <option value="">All types</option>
           {types.map((t) => (
@@ -236,6 +244,7 @@ export function ProjectsPage() {
           <Suspense fallback={<Skeleton className="h-[62vh] min-h-80 lg:h-[600px]" />}>
           <ProjectMap
             projects={rows}
+            assignments={data.assignments}
             progressOf={(p) => data.perf.get(p.id)?.progress ?? 0}
             canEdit={(p) => can(user.role, "project.edit") && canManageProject(user, p)}
             onPickCity={(p) => { setEditing(p); setFormOpen(true); }}

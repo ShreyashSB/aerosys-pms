@@ -512,8 +512,9 @@ html[data-density="comfortable"] { font-size: 17.5px; }
  * (light, dark, sunlight) restyles them without extra rules.
  * ---------------------------------------------------------------------------------------------- */
 .pms-map { background: var(--color-muted); font-family: var(--font-sans); }
-.pms-map .leaflet-control-attribution { background: color-mix(in srgb, var(--color-surface) 85%, transparent); color: var(--color-muted-foreground); }
-.pms-map .leaflet-control-attribution a { color: var(--color-primary); }
+/* The OpenStreetMap credit sits on the tiles, so it keeps fixed light colours that read on any theme. */
+.pms-map .leaflet-control-attribution { background: rgb(255 255 255 / 0.85); color: #333; }
+.pms-map .leaflet-control-attribution a { color: #0b5cab; }
 .pms-map .leaflet-bar { border-color: var(--color-border); box-shadow: 0 1px 4px rgb(0 0 0 / 0.15); }
 .pms-map .leaflet-bar a { background: var(--color-surface); color: var(--color-foreground); border-bottom-color: var(--color-border); width: 34px; height: 34px; line-height: 34px; }
 .pms-map .leaflet-bar a:hover { background: var(--color-muted); }
@@ -533,12 +534,6 @@ html[data-density="comfortable"] { font-size: 17.5px; }
 .pms-pin-wrap:focus-visible { outline: none; }
 .pms-pin-wrap:focus-visible .pms-pin { outline: 3px solid var(--color-ring); outline-offset: 2px; }
 [data-theme="sunlight"] .pms-pin { border-color: var(--color-foreground); }
+/* The city open in the side panel: a ring around its pin. */
+.pms-pin-selected .pms-pin { box-shadow: 0 0 0 3px var(--pin), 0 2px 8px rgb(0 0 0 / 0.45); }
 
-.pms-popup .leaflet-popup-content-wrapper, .pms-popup .leaflet-popup-tip { background: var(--color-surface); color: var(--color-foreground); box-shadow: 0 6px 24px rgb(0 0 0 / 0.25); }
-.pms-popup .leaflet-popup-content-wrapper { border-radius: 14px; }
-[data-theme="sunlight"] .pms-popup .leaflet-popup-content-wrapper { border: 1.5px solid var(--color-foreground); }
-.pms-popup .leaflet-popup-content { margin: 12px 14px; font-size: inherit; line-height: inherit; }
-.pms-popup a.leaflet-popup-close-button { color: var(--color-muted-foreground); top: 4px; right: 4px; width: 28px; height: 28px; font-size: 20px; }
-[data-style="studio"] .pms-popup .leaflet-popup-content-wrapper { border-radius: 18px; }
-[data-style="calm"] .pms-popup .leaflet-popup-content-wrapper { border-radius: 22px; }
-.pms-popup .leaflet-popup-content p { margin: 0; }

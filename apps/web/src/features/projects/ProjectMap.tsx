@@ -1,18 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { ArrowRight, Check, MapPin, MapPinOff, Pencil } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, List, MapPin, MapPinOff, Pencil, Users, X } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/misc";
 import { PROJECT_STATUS, ProjectStatusBadge } from "@/components/common/StatusBadges";
 import { findCity, findCountry, DEFAULT_COUNTRY, suggestCity, type PlaceMatch } from "@/domain/places";
 import { useSetProjectLocation } from "@/hooks/mutations";
+import { cn } from "@/lib/utils";
 import { formatPct } from "@/lib/format";
-import type { Project, ProjectStatus } from "@/types/models";
+import type { Project, ProjectAssignment, ProjectStatus } from "@/types/models";
 
 /** Pin colour for each status, from the theme so every style and light/dark/sunlight mode colours it its own way. */
 const STATUS_COLOR: Record<ProjectStatus, string> = {
@@ -54,44 +54,48 @@ function groupByCity(projects: Project[]): { groups: CityGroup[]; unplaced: Proj
   return { groups: [...byKey.values()], unplaced };
 }
 
-function pinIcon(g: CityGroup) {
+function pinIcon(g: CityGroup, selected: boolean) {
   const n = g.projects.length;
-  const size = n > 1 ? 34 : 26;
+  const size = (n > 1 ? 34 : 26) + (selected ? 6 : 0);
   return L.divIcon({
-    className: "pms-pin-wrap",
+    className: selected ? "pms-pin-wrap pms-pin-selected" : "pms-pin-wrap",
     html: `<span class="pms-pin" style="--pin:${STATUS_COLOR[g.status]};width:${size}px;height:${size}px">${n > 1 ? n : ""}</span>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
-    popupAnchor: [0, -size / 2],
   });
 }
 
 export function ProjectMap({
   projects,
+  assignments,
   progressOf,
   canEdit,
   onPickCity,
+  variant = "page",
 }: {
   /** The projects to show, already scoped to the user and filtered by the page. */
   projects: Project[];
+  /** Everyone's assignments; only open ones on these projects are counted. */
+  assignments: ProjectAssignment[];
   progressOf: (p: Project) => number;
-  canEdit: (p: Project) => boolean;
-  /** Opens the project form so the user can pick a city by hand. */
-  onPickCity: (p: Project) => void;
+  canEdit?: (p: Project) => boolean;
+  /** Opens the project form so the user can pick a city by hand. Without it, projects with no city are only counted. */
+  onPickCity?: (p: Project) => void;
+  /** "dashboard": a shorter map, and projects without a city are summed up in one line with a link. */
+  variant?: "page" | "dashboard";
 }) {
   const { groups, unplaced } = useMemo(() => groupByCity(projects), [projects]);
+  const people = useMemo(() => peopleByCity(groups, assignments), [groups, assignments]);
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
-  const popup = useRef<L.Popup | null>(null);
-  // Leaflet owns the popup; React draws into this element inside it, so the popup can use the app's badges and links.
-  const [popupEl] = useState(() => document.createElement("div"));
-  const [openKey, setOpenKey] = useState<string | null>(null);
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
   /** Fits the view to the pins; kept in a ref so a resize can call the latest one. */
   const fit = useRef<() => void>(() => {});
-  /** Once the user drags the map or opens a pin, resizes stop re-fitting the view under them. */
+  /** Once the user drags the map or picks a city, resizes stop re-fitting the view under them. */
   const userMoved = useRef(false);
-  const open = groups.find((g) => g.key === openKey) ?? null;
+  const selected = groups.find((g) => g.key === selectedKey) ?? null;
+  const panel = useRef<HTMLDivElement>(null);
 
   // Create the map once.
   useEffect(() => {
@@ -104,10 +108,8 @@ export function ProjectMap({
     }).addTo(m);
     // Scroll-wheel zoom only once the map has been clicked, so scrolling the page doesn't get stuck on the map.
     m.once("focus", () => m.scrollWheelZoom.enable());
+    m.on("dragstart", () => (userMoved.current = true));
     layer.current = L.layerGroup().addTo(m);
-    popup.current = L.popup({ maxWidth: 320, minWidth: 240, autoPanPaddingTopLeft: [60, 16], autoPanPaddingBottomRight: [16, 16], className: "pms-popup" }).setContent(popupEl);
-    m.on("popupclose", () => setOpenKey(null));
-    m.on("dragstart popupopen", () => (userMoved.current = true));
     map.current = m;
     // The map is measured when created; re-measure when its box changes (phone rotation, sidebar toggle).
     // Until the user moves it, the view is fitted again, because a map first drawn at its loading size fits wrongly.
@@ -121,10 +123,10 @@ export function ProjectMap({
       m.remove();
       map.current = null;
     };
-  }, [popupEl]);
+  }, []);
 
-  // Pins, redrawn when the filtered projects change. The view fits the pins only when the set of cities changes,
-  // so a status change doesn't throw away the user's own zoom.
+  // Pins, redrawn when the projects or the picked city change. The view fits the pins only when the set of cities
+  // changes, so a status change doesn't throw away the user's own zoom.
   const cityKeys = groups.map((g) => g.key).sort().join(";");
   const fittedFor = useRef<string | null>(null);
   useEffect(() => {
@@ -133,25 +135,21 @@ export function ProjectMap({
     if (!m || !lg) return;
     lg.clearLayers();
     for (const g of groups) {
-      const marker = L.marker([g.lat, g.lng], {
-        icon: pinIcon(g),
-        title: `${g.city}: ${g.projects.length} project${g.projects.length === 1 ? "" : "s"}`,
-        alt: `${g.city}, ${g.projects.length} project${g.projects.length === 1 ? "" : "s"}`,
-        riseOnHover: true,
-        keyboard: true,
-      });
+      const n = g.projects.length;
+      const crew = people.get(g.key)?.size ?? 0;
+      const label = `${g.city}: ${n} project${n === 1 ? "" : "s"}, ${crew} ${crew === 1 ? "person" : "people"}`;
+      const marker = L.marker([g.lat, g.lng], { icon: pinIcon(g, g.key === selectedKey), title: label, alt: label, riseOnHover: true, keyboard: true, zIndexOffset: g.key === selectedKey ? 1000 : 0 });
       marker.on("click", () => {
-        setOpenKey(g.key);
-        // Narrow enough to fit on a phone, with room for the zoom buttons.
-        const room = m.getSize().x - 100;
-        Object.assign(popup.current!.options, { maxWidth: Math.min(320, room), minWidth: Math.min(240, room) });
-        popup.current!.setLatLng([g.lat, g.lng]).openOn(m);
+        userMoved.current = true;
+        setSelectedKey(g.key);
+        // On phones the details sit under the map; bring them into view.
+        if (window.matchMedia("(max-width: 1023.98px)").matches) requestAnimationFrame(() => panel.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
       });
       lg.addLayer(marker);
     }
     fit.current = () => {
       if (groups.length === 1) m.setView([groups[0].lat, groups[0].lng], 10);
-      else if (groups.length > 1) m.fitBounds(L.latLngBounds(groups.map((g) => [g.lat, g.lng])), { padding: [48, 48], maxZoom: 10 });
+      else if (groups.length > 1) m.fitBounds(L.latLngBounds(groups.map((g) => [g.lat, g.lng])), { padding: [40, 40], maxZoom: 10 });
     };
     if (fittedFor.current !== cityKeys) {
       fittedFor.current = cityKeys;
@@ -159,79 +157,257 @@ export function ProjectMap({
       m.invalidateSize();
       fit.current();
     }
-    if (openKey && !groups.some((g) => g.key === openKey)) m.closePopup();
-  }, [groups, cityKeys]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // The popup's size depends on what React drew into it; let Leaflet re-measure and keep it on screen.
-  useEffect(() => {
-    if (open) requestAnimationFrame(() => popup.current?.update());
-  }, [open, progressOf]);
+    if (selectedKey && !groups.some((g) => g.key === selectedKey)) setSelectedKey(null);
+  }, [groups, cityKeys, selectedKey, people]);
 
   const counts = useMemo(() => {
     const c = new Map<ProjectStatus, number>();
     for (const g of groups) for (const p of g.projects) c.set(p.status, (c.get(p.status) ?? 0) + 1);
     return c;
   }, [groups]);
+  const everyone = useMemo(() => new Set([...people.values()].flatMap((s) => [...s.keys()])).size, [people]);
+  const dash = variant === "dashboard";
 
   return (
     <div className="space-y-4">
-      <Card className="overflow-hidden p-0">
-        {/* isolate: Leaflet's layers use z-index up to 1000; keep them under the app's sticky header and dialogs. */}
-        <div ref={el} className="pms-map relative isolate z-0 h-[62vh] min-h-80 w-full lg:h-[600px]" role="region" aria-label="Map of project locations" />
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t px-4 py-2.5 text-xs text-muted-foreground">
-          {PRIORITY.filter((s) => counts.get(s)).map((s) => (
-            <span key={s} className="inline-flex items-center gap-1.5">
-              <span className="size-2.5 rounded-full" style={{ background: STATUS_COLOR[s] }} />
-              {PROJECT_STATUS[s].label} <span className="tabular text-foreground">{counts.get(s)}</span>
-            </span>
-          ))}
-          <span className="ml-auto">
-            {groups.length} {groups.length === 1 ? "city" : "cities"} · a number on a pin is how many projects are there
-          </span>
+      <div className={cn("grid overflow-hidden lg:grid-cols-[minmax(0,1fr)_380px]", dash ? "" : "rounded-xl border bg-surface")} data-slot={dash ? undefined : "card"}>
+        <div className="min-w-0">
+          {/* isolate: Leaflet's layers use z-index up to 1000; keep them under the app's sticky header and dialogs. */}
+          <div
+            ref={el}
+            className={cn("pms-map relative isolate z-0 w-full", dash ? "h-80 sm:h-96 lg:h-[460px]" : "h-[55vh] min-h-80 lg:h-[600px]")}
+            role="region"
+            aria-label="Map of project locations"
+          />
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t px-4 py-2.5 text-xs text-muted-foreground">
+            {PRIORITY.filter((s) => counts.get(s)).map((s) => (
+              <span key={s} className="inline-flex items-center gap-1.5">
+                <span className="size-2.5 rounded-full" style={{ background: STATUS_COLOR[s] }} />
+                {PROJECT_STATUS[s].label} <span className="tabular text-foreground">{counts.get(s)}</span>
+              </span>
+            ))}
+            <span className="sm:ml-auto">A number on a pin is how many projects are in that city</span>
+          </div>
         </div>
-      </Card>
+        <div ref={panel} className="scroll-mt-20 border-t lg:border-t-0 lg:border-l">
+          {selected ? (
+            <CityDetails group={selected} assignments={assignments} people={people.get(selected.key) ?? new Map()} everyone={everyone} progressOf={progressOf} onBack={() => setSelectedKey(null)} tall={!dash} />
+          ) : (
+            <CityList groups={groups} people={people} everyone={everyone} onPick={(k) => { userMoved.current = true; setSelectedKey(k); }} tall={!dash} />
+          )}
+        </div>
+      </div>
 
-      {unplaced.length > 0 && <UnplacedList projects={unplaced} canEdit={canEdit} onPickCity={onPickCity} />}
-
-      {open && createPortal(<CityPopup group={open} progressOf={progressOf} />, popupEl)}
+      {unplaced.length > 0 &&
+        (onPickCity && canEdit ? (
+          <UnplacedList projects={unplaced} canEdit={canEdit} onPickCity={onPickCity} />
+        ) : (
+          <p className={cn("flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground", dash ? "px-4 pb-3" : "px-1")}>
+            <MapPinOff className="size-3.5" /> {unplaced.length} project{unplaced.length === 1 ? " has" : "s have"} no city yet, so {unplaced.length === 1 ? "it isn't" : "they aren't"} on the map.
+            <Link to="/projects?view=map" className="font-medium text-primary hover:underline">Set cities</Link>
+          </p>
+        ))}
     </div>
   );
 }
 
-function CityPopup({ group, progressOf }: { group: CityGroup; progressOf: (p: Project) => number }) {
+/** Open assignments per city: employee id -> their role there. A person on two projects in one city counts once. */
+function peopleByCity(groups: CityGroup[], assignments: ProjectAssignment[]) {
+  const cityOf = new Map<string, string>();
+  for (const g of groups) for (const p of g.projects) cityOf.set(p.id, g.key);
+  const out = new Map<string, Map<string, ProjectAssignment["role"]>>();
+  for (const g of groups) out.set(g.key, new Map());
+  for (const a of assignments) {
+    const key = cityOf.get(a.projectId);
+    if (!key || a.endDate) continue;
+    const m = out.get(key)!;
+    if (!m.has(a.employeeId)) m.set(a.employeeId, a.role);
+  }
+  return out;
+}
+
+/** Open assignees per project, for the project rows. */
+function crewOf(projectId: string, assignments: ProjectAssignment[]) {
+  return new Set(assignments.filter((a) => a.projectId === projectId && !a.endDate).map((a) => a.employeeId)).size;
+}
+
+/** A ring showing what share of everyone on projects works in this city, with the head count in the middle. */
+export function PeopleRing({ value, total, size = 112 }: { value: number; total: number; size?: number }) {
+  const stroke = 10;
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const share = total > 0 ? value / total : 0;
   return (
-    <div className="text-foreground">
-      <p className="flex items-center gap-1.5 text-sm font-semibold">
-        <MapPin className="size-3.5 text-muted-foreground" />
-        {group.city}
-        <span className="font-normal text-muted-foreground">· {group.state}</span>
-      </p>
-      <p className="mt-0.5 text-xs text-muted-foreground">
-        {group.projects.length} project{group.projects.length === 1 ? "" : "s"}
-      </p>
-      <ul className="mt-2 max-h-72 space-y-2 overflow-y-auto pr-1">
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-muted)" strokeWidth={stroke} />
+        {share > 0 && (
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            fill="none"
+            stroke="var(--color-primary)"
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeDasharray={`${Math.max(share * c, 0.001)} ${c}`}
+            className="transition-[stroke-dasharray] duration-500"
+          />
+        )}
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span data-slot="metric" className="text-2xl leading-none font-semibold tabular text-foreground">{value}</span>
+        <span className="mt-0.5 text-[11px] text-muted-foreground">{value === 1 ? "person" : "people"}</span>
+      </div>
+    </div>
+  );
+}
+
+const ROLE_ORDER: ProjectAssignment["role"][] = ["Lead Engineer", "Site Engineer", "Supervisor", "Technician"];
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+function CityDetails({
+  group,
+  assignments,
+  people,
+  everyone,
+  progressOf,
+  onBack,
+  tall,
+}: {
+  group: CityGroup;
+  assignments: ProjectAssignment[];
+  people: Map<string, ProjectAssignment["role"]>;
+  everyone: number;
+  progressOf: (p: Project) => number;
+  onBack: () => void;
+  tall: boolean;
+}) {
+  const navigate = useNavigate();
+  const roles = ROLE_ORDER.map((r) => [r, [...people.values()].filter((x) => x === r).length] as const).filter(([, n]) => n > 0);
+  const share = everyone ? (people.size / everyone) * 100 : 0;
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex items-start justify-between gap-2 px-4 pt-3">
+        <div className="min-w-0">
+          <button type="button" onClick={onBack} className="mb-1 inline-flex cursor-pointer items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="size-3" /> All cities
+          </button>
+          <h3 className="flex items-center gap-1.5 text-base font-semibold text-foreground">
+            <MapPin className="size-4 text-primary" /> {group.city}
+          </h3>
+          <p className="text-xs text-muted-foreground">{group.state} · {plural(group.projects.length, "project")}</p>
+        </div>
+        <button type="button" onClick={onBack} aria-label="Close city" className="cursor-pointer rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+          <X className="size-4" />
+        </button>
+      </div>
+
+      <div className="mx-4 mt-3 flex items-center gap-4 rounded-xl bg-muted/60 p-3">
+        <PeopleRing value={people.size} total={everyone} />
+        <div className="min-w-0 text-sm">
+          <p className="font-medium text-foreground">Working here now</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {people.size} of {everyone} people on projects ({formatPct(share, 0)})
+          </p>
+          {roles.length > 0 && (
+            <ul className="mt-2 space-y-0.5 text-xs text-muted-foreground">
+              {roles.map(([r, n]) => (
+                <li key={r}><span className="tabular font-medium text-foreground">{n}</span> {r}{n === 1 ? "" : "s"}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+
+      <ul className={cn("mt-3 flex-1 space-y-2 overflow-y-auto px-4", tall ? "lg:max-h-[330px]" : "lg:max-h-[190px]")}>
         {group.projects.map((p) => {
           const pr = progressOf(p) * 100;
+          const crew = crewOf(p.id, assignments);
           return (
-            <li key={p.id} className="rounded-lg border bg-surface p-2.5">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-sm leading-snug font-medium">{p.name}</p>
-                  <p className="truncate text-xs text-muted-foreground">{p.clientName}</p>
+            <li key={p.id}>
+              <Link to={`/projects/${p.id}`} className="block rounded-lg border bg-surface p-2.5 transition-colors hover:bg-muted">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm leading-snug font-medium text-foreground">{p.name}</p>
+                    <p className="truncate text-xs text-muted-foreground">{p.clientName}</p>
+                  </div>
+                  <ProjectStatusBadge status={p.status} />
                 </div>
-                <ProjectStatusBadge status={p.status} />
-              </div>
-              <div className="mt-2 flex items-center gap-2">
-                <Progress value={pr} tone={pr >= 100 ? "success" : "primary"} />
-                <span className="w-9 shrink-0 text-right text-xs tabular">{formatPct(pr, 0)}</span>
-              </div>
-              <Link to={`/projects/${p.id}`} className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
-                View project <ArrowRight className="size-3" />
+                <div className="mt-2 flex items-center gap-2">
+                  <Progress value={pr} tone={pr >= 100 ? "success" : "primary"} />
+                  <span className="w-9 shrink-0 text-right text-xs tabular">{formatPct(pr, 0)}</span>
+                </div>
+                <p className="mt-1.5 flex items-center gap-1 text-xs text-muted-foreground">
+                  <Users className="size-3" /> {crew ? `${crew} on site team` : "No one assigned"}
+                </p>
               </Link>
             </li>
           );
         })}
       </ul>
+
+      <div className="p-4">
+        <Button variant="outline" className="w-full" onClick={() => navigate(`/projects?city=${encodeURIComponent(group.city)}`)}>
+          <List /> Open these {plural(group.projects.length, "project")} in the list
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** Before a pin is picked: every city, busiest first, so the panel is useful without touching the map. */
+function CityList({
+  groups,
+  people,
+  everyone,
+  onPick,
+  tall,
+}: {
+  groups: CityGroup[];
+  people: Map<string, Map<string, ProjectAssignment["role"]>>;
+  everyone: number;
+  onPick: (key: string) => void;
+  tall: boolean;
+}) {
+  const rows = [...groups].sort((a, b) => (people.get(b.key)?.size ?? 0) - (people.get(a.key)?.size ?? 0) || b.projects.length - a.projects.length || a.city.localeCompare(b.city));
+  return (
+    <div className="flex h-full flex-col">
+      <div className="px-4 pt-3">
+        <h3 className="text-sm font-semibold text-foreground">Cities</h3>
+        <p className="text-xs text-muted-foreground">
+          {groups.length} {groups.length === 1 ? "city" : "cities"} · {everyone} {everyone === 1 ? "person" : "people"} on projects. Tap a city or a pin for its projects.
+        </p>
+      </div>
+      {rows.length === 0 ? (
+        <p className="p-4 text-sm text-muted-foreground">No projects with a city yet.</p>
+      ) : (
+        <ul className={cn("mt-2 flex-1 overflow-y-auto px-2 pb-2", tall ? "lg:max-h-[560px]" : "lg:max-h-[420px]")}>
+          {rows.map((g) => {
+            const n = people.get(g.key)?.size ?? 0;
+            return (
+              <li key={g.key}>
+                <button type="button" onClick={() => onPick(g.key)} className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-muted">
+                  <span className="size-2.5 shrink-0 rounded-full" style={{ background: STATUS_COLOR[g.status] }} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium text-foreground">{g.city}</span>
+                    <span className="block text-xs text-muted-foreground">{plural(g.projects.length, "project")}</span>
+                  </span>
+                  <span className="w-24 shrink-0">
+                    <span className="flex items-center justify-end gap-1 text-xs text-muted-foreground">
+                      <Users className="size-3" /> <span className="tabular font-medium text-foreground">{n}</span>
+                    </span>
+                    <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-muted">
+                      <span className="block h-full rounded-full bg-primary" style={{ width: `${everyone ? (n / everyone) * 100 : 0}%` }} />
+                    </span>
+                  </span>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }
