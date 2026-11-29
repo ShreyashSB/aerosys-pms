@@ -355,6 +355,7 @@ export type AuditEntity =
   | "instrument"
   | "document"
   | "reviews"
+  | "site_attendance"
   | "settings";
 
 export type AuditAction = "create" | "update" | "delete";
@@ -400,4 +401,39 @@ export interface HistoryQuery {
 export interface HistoryPage {
   entries: AuditEntry[];
   nextCursor: string | null;
+}
+
+// ---------------------------------------------------------------- Attendance tracker
+
+/**
+ * The attendance tracker page: one mark per person per day, with the site they worked at and their in and out times.
+ * Kept apart from the attendance inside daily logs, so it never changes man-days or costs.
+ */
+export type AttendanceMarkStatus = "present" | "absent";
+
+export interface AttendanceMark {
+  id: ID;
+  date: ISODate;
+  employeeId: ID;
+  status: AttendanceMarkStatus;
+  /** The project site they worked at, or null. */
+  projectId: ID | null;
+  /** A place that is not a project ("Head office", "Store"); used when projectId is null. */
+  otherSite: string;
+  /** HH:MM, 24-hour. */
+  inTime: string | null;
+  outTime: string | null;
+  remarks: string;
+  recordedById: ID | null;
+  updatedAt: ISODateTime;
+}
+
+export type AttendanceMarkInput = Pick<AttendanceMark, "employeeId" | "status" | "projectId" | "otherSite" | "inTime" | "outTime" | "remarks">;
+
+export interface AttendanceQuery {
+  from: ISODate;
+  to: ISODate;
+  employeeId?: ID;
+  projectId?: ID;
+  status?: AttendanceMarkStatus;
 }

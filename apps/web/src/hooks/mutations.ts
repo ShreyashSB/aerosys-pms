@@ -14,6 +14,7 @@ import {
   documentService,
   reviewService,
   billService,
+  attendanceService,
 } from "@/services";
 import type { DailyLogInput } from "@/services/dailyLogService";
 import { LoginSetupError } from "@/services/api";
@@ -115,6 +116,14 @@ export const useSaveDailyLog = () =>
   );
 export const useDeleteDailyLog = () =>
   useServiceMutation(dailyLogService.remove, [qk.dailyLogs, qk.boqExecutions], { remove: qk.dailyLogs, id: byId });
+
+// Attendance tracker ---------------------------------------------------------
+export const useSaveAttendanceDay = () =>
+  useServiceMutation(
+    ({ date, marks, clear, actorId }: { date: string; marks: Parameters<typeof attendanceService.saveDay>[1]; clear: string[]; actorId: string }) =>
+      attendanceService.saveDay(date, marks, clear, actorId),
+    [qk.siteAttendance],
+  );
 
 // Documents ------------------------------------------------------------------
 export const useUploadDocument = () =>

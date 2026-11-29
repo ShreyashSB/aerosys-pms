@@ -1,4 +1,4 @@
-import { BarChart3, FolderKanban, HardHat, History, LayoutDashboard, Receipt, Settings, Users, Wrench, type LucideIcon } from "lucide-react";
+import { BarChart3, CalendarCheck, FolderKanban, HardHat, History, LayoutDashboard, Receipt, Settings, Users, Wrench, type LucideIcon } from "lucide-react";
 import type { Permission } from "@/auth/permissions";
 import type { Role } from "@/types/models";
 
@@ -18,6 +18,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/expenses", label: "Expenses", icon: Receipt, labelFor: { site_engineer: "My Expenses" } },
   { to: "/instruments", label: "Instruments", icon: Wrench, permission: "instrument.view", labelFor: { site_engineer: "My Instruments" } },
   { to: "/employees", label: "Employees", icon: Users, permission: "employee.view" },
+  { to: "/attendance", label: "Attendance", icon: CalendarCheck, permission: "attendance.track" },
   { to: "/reports", label: "Reports", icon: BarChart3, permission: "report.view" },
   { to: "/history", label: "History", icon: History, permission: "history.view" },
   { to: "/settings", label: "Settings", icon: Settings },

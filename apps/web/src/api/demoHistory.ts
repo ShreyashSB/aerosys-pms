@@ -12,6 +12,7 @@
 import type { AuditChange, AuditEntity, AuditEntry, Role } from "@/types/models";
 import type { Database } from "./seed";
 import { addDays } from "@/lib/dates";
+import { marksOf } from "./demoMarks";
 
 const STORAGE_KEY = "aerosys.history.v1";
 const SESSION_KEY = "aerosys.session.userId";
@@ -31,6 +32,12 @@ const short = (text: string, max = 60) => (text.length > max ? `${text.slice(0, 
 const empName = (data: Database, id: string | null) => (id ? (data.employees.find((e) => e.id === id)?.name ?? null) : null);
 const projectCode = (data: Database, id: string | null) => (id ? (data.projects.find((p) => p.id === id)?.code ?? null) : null);
 const byId = <T extends { id: string }>(rows: T[]) => rows.map((r) => ({ id: r.id, sig: JSON.stringify(r) }));
+
+/** "Present · PRJ-2026-001 · 09:00–18:00 · late start", the same line the server's history writes. */
+const markText = (d: Database, m: { status: string; projectId: string | null; otherSite: string; inTime: string | null; outTime: string | null; remarks: string }) =>
+  [m.status === "present" ? "Present" : "Absent", projectCode(d, m.projectId) ?? m.otherSite, m.inTime || m.outTime ? `${m.inTime ?? "?"}–${m.outTime ?? "?"}` : "", m.remarks]
+    .filter(Boolean)
+    .join(" · ");
 
 const TRACKED: Tracked[] = [
   {
@@ -113,6 +120,23 @@ const TRACKED: Tracked[] = [
       const item = d.boqItems.find((b) => b.id === x.boqItemId);
       const itemLabel = item ? `${item.srNo} · ${short(item.description, 40)}` : "BOQ item";
       return { label: `${itemLabel} on ${x.date}`, projectId: x.projectId, values: { boqItem: itemLabel, date: x.date, qty: x.qty, remarks: x.remarks } };
+    },
+  },
+  {
+    // One entry per day saved on the attendance tracker; the id is the date.
+    entity: "site_attendance",
+    rows(d) {
+      const days = new Map<string, unknown[]>();
+      for (const m of marksOf(d)) days.set(m.date, [...(days.get(m.date) ?? []), [m.employeeId, m.status, m.projectId, m.otherSite, m.inTime, m.outTime, m.remarks]]);
+      return [...days].map(([id, marks]) => ({ id, sig: JSON.stringify(marks.sort()) }));
+    },
+    snap(d, date) {
+      const marks = marksOf(d).filter((m) => m.date === date);
+      if (marks.length === 0) return null;
+      const values: Record<string, unknown> = {};
+      const people = marks.map((m) => ({ m, name: empName(d, m.employeeId) ?? "Unknown" })).sort((a, b) => a.name.localeCompare(b.name));
+      for (const { m, name } of people) values[`Attendance · ${name}`] = markText(d, m);
+      return { label: `Attendance tracker, ${date}`, projectId: null, values };
     },
   },
   {

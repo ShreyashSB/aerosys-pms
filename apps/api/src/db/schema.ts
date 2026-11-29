@@ -487,6 +487,39 @@ export const auditLog = pgTable(
   ],
 );
 
+/**
+ * The attendance tracker: one mark per person per day, kept apart from the
+ * attendance inside daily logs (which drives man-day costs). Whoever has the
+ * page fills it in, for today or any earlier day, with the site the person
+ * worked at and their in and out times.
+ */
+export const siteAttendance = pgTable(
+  'site_attendance',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    date: date('date', { mode: 'string' }).notNull(),
+    employeeId: uuid('employee_id').notNull().references(() => employees.id, { onDelete: 'cascade' }),
+    /** present or absent. */
+    status: text('status').notNull(),
+    /** The project site they worked at. Deleting the project keeps the mark, without a site. */
+    projectId: uuid('project_id').references(() => projects.id, { onDelete: 'set null' }),
+    /** A place that is not a project, e.g. "Head office" or "Store". Used when projectId is empty. */
+    otherSite: text('other_site').notNull().default(''),
+    /** HH:MM, 24-hour. */
+    inTime: text('in_time'),
+    outTime: text('out_time'),
+    remarks: text('remarks').notNull().default(''),
+    recordedById: uuid('recorded_by_id').references(() => employees.id, { onDelete: 'set null' }),
+    ...timestamps,
+  },
+  (t) => [
+    unique('site_attendance_employee_date_unique').on(t.employeeId, t.date),
+    index('site_attendance_date_idx').on(t.date),
+    index('site_attendance_project_idx').on(t.projectId),
+    check('site_attendance_status_check', sql`${t.status} IN ('present', 'absent')`),
+  ],
+);
+
 /** Row types inferred from the tables: what a SELECT returns and what an INSERT accepts. */
 export type Client = typeof clients.$inferSelect;
 export type NewClient = typeof clients.$inferInsert;
@@ -510,3 +543,4 @@ export type ProjectDocument = typeof projectDocuments.$inferSelect;
 export type EngineerReview = typeof engineerReviews.$inferSelect;
 export type UserRow = typeof users.$inferSelect;
 export type AuditRow = typeof auditLog.$inferSelect;
+export type SiteAttendanceRow = typeof siteAttendance.$inferSelect;
