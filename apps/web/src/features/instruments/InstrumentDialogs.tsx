@@ -30,7 +30,7 @@ type Values = {
   purchaseDate: string;
   endOfLifeDate: string;
   currentLocation: string;
-  calibrationValidUntil: string;
+  calibrationRenewalDate: string;
   notes: string;
 };
 
@@ -62,13 +62,13 @@ export function InstrumentFormDialog({ open, onOpenChange, instrument }: { open:
     purchaseDate: i?.purchaseDate ?? todayISO(),
     endOfLifeDate: i?.endOfLifeDate ?? addDays(todayISO(), 5 * 365),
     currentLocation: i?.currentLocation ?? "",
-    calibrationValidUntil: i?.calibration?.validUntil ?? "",
+    calibrationRenewalDate: i?.calibrationRenewalDate ?? "",
     notes: i?.notes ?? "",
   });
   const form = useForm<Values>(toValues(instrument), validate);
   const { values: v, errors, set } = form;
   // The certificate file is kept outside the form values because it is not a text field.
-  const [certificate, setCertificate] = useState<Omit<CalibrationCertificate, "validUntil"> | null>(null);
+  const [certificate, setCertificate] = useState<CalibrationCertificate | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -110,7 +110,8 @@ export function InstrumentFormDialog({ open, onOpenChange, instrument }: { open:
       purchaseDate: vals.purchaseDate,
       endOfLifeDate: vals.endOfLifeDate,
       currentLocation: vals.currentLocation.trim(),
-      calibration: certificate ? { ...certificate, validUntil: vals.calibrationValidUntil || null } : null,
+      calibration: certificate,
+      calibrationRenewalDate: vals.calibrationRenewalDate || null,
       notes: vals.notes,
     };
     const done = (msg: string) => () => {
@@ -175,7 +176,6 @@ export function InstrumentFormDialog({ open, onOpenChange, instrument }: { open:
             htmlFor="i-loc"
             required
             error={errors.currentLocation}
-            className="sm:col-span-2"
             hint={onProject ? "Where it returns to. While on a project, the project site is shown as its location." : "Store or office where it is kept when not on a project"}
           >
             <Input id="i-loc" list="i-loc-options" value={v.currentLocation} onChange={(e) => set("currentLocation", e.target.value)} placeholder="e.g. Pune HQ store" aria-invalid={!!errors.currentLocation} />
@@ -184,6 +184,9 @@ export function InstrumentFormDialog({ open, onOpenChange, instrument }: { open:
                 <option key={l} value={l} />
               ))}
             </datalist>
+          </Field>
+          <Field label="Calibration renewal date" htmlFor="i-cal" hint="When it is next due for calibration. Optional; shown on the instruments list">
+            <Input id="i-cal" type="date" value={v.calibrationRenewalDate} onChange={(e) => set("calibrationRenewalDate", e.target.value)} />
           </Field>
           <Field label="Calibration certificate (optional)" className="sm:col-span-2" hint="PDF up to 10 MB (only the file details are kept in this prototype)">
             <input ref={fileRef} type="file" accept="application/pdf" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
@@ -218,11 +221,6 @@ export function InstrumentFormDialog({ open, onOpenChange, instrument }: { open:
               </button>
             )}
           </Field>
-          {certificate && (
-            <Field label="Calibration valid until" htmlFor="i-cal" hint="Optional; shown on the instruments list">
-              <Input id="i-cal" type="date" value={v.calibrationValidUntil} onChange={(e) => set("calibrationValidUntil", e.target.value)} />
-            </Field>
-          )}
           <Field label="Notes" htmlFor="i-notes" className="sm:col-span-2">
             <Textarea id="i-notes" value={v.notes} onChange={(e) => set("notes", e.target.value)} placeholder="Accessories, condition…" />
           </Field>

@@ -15,6 +15,7 @@ export type InstrumentInput = Pick<
   | "endOfLifeDate"
   | "currentLocation"
   | "calibration"
+  | "calibrationRenewalDate"
   | "notes"
 > & { code?: string };
 

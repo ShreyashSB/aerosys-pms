@@ -222,7 +222,7 @@ const TRACKED: Tracked[] = [
           endOfLifeDate: i.endOfLifeDate,
           currentLocation: i.currentLocation,
           calibrationCertificate: i.calibration?.fileName ?? null,
-          calibrationValidUntil: i.calibration?.validUntil ?? null,
+          calibrationRenewalDate: i.calibrationRenewalDate,
           status: i.status === "assigned" ? "available" : i.status,
           notes: i.notes,
           deployedTo: projectCode(d, i.assignedProjectId),

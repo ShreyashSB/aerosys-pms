@@ -305,10 +305,8 @@ export const projectCosts = pgTable(
   (t) => [index('project_costs_project_idx').on(t.projectId), check('project_costs_amount_positive', sql`${t.amount} > 0`)],
 );
 
-/** A calibration certificate: the file details plus how long it is valid. */
-export interface Calibration extends Attachment {
-  validUntil: string | null;
-}
+/** A calibration certificate: the file details only. When it is due again is `calibrationRenewalDate` on the instrument. */
+export type Calibration = Attachment;
 
 /**
  * Company instruments. `status` holds available, maintenance or retired;
@@ -329,6 +327,8 @@ export const instruments = pgTable(
     endOfLifeDate: date('end_of_life_date', { mode: 'string' }).notNull(),
     currentLocation: text('current_location').notNull().default(''),
     calibration: jsonb('calibration').$type<Calibration>(),
+    /** When the instrument is next due for calibration. Optional, and kept even without a certificate on file. */
+    calibrationRenewalDate: date('calibration_renewal_date', { mode: 'string' }),
     status: text('status').notNull().default('available'),
     notes: text('notes').notNull().default(''),
     ...timestamps,
