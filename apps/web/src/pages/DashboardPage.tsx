@@ -258,35 +258,6 @@ function PortfolioDashboard() {
             "Project financial health" table below, so they no longer need cards of their own. */}
       </section>
 
-      {/* Where we're working: projects by city, and how many people are on each city's projects. */}
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <CardTitle className="flex items-center gap-2"><MapIcon className="size-4 text-primary" /> Where we're working</CardTitle>
-              <CardDescription>Projects by city and the people on them. Tap a city to see its projects.</CardDescription>
-            </div>
-            <Button asChild variant="ghost" size="sm">
-              <Link to="/projects?view=map">Full map <ArrowRight /></Link>
-            </Button>
-          </div>
-        </CardHeader>
-        <div className="border-t">
-          {isLoading ? (
-            <Skeleton className="h-80 rounded-none sm:h-96 lg:h-[500px]" />
-          ) : (
-            <Suspense fallback={<Skeleton className="h-80 rounded-none sm:h-96 lg:h-[500px]" />}>
-              <ProjectMap
-                variant="dashboard"
-                projects={projects.filter((p) => p.status !== "archived")}
-                assignments={data.assignments}
-                progressOf={(p) => perf.get(p.id)?.progress ?? 0}
-              />
-            </Suspense>
-          )}
-        </div>
-      </Card>
-
       {/* Portfolio trends: earned value over time and money in/out per week (finance roles, every style). */}
       {showFinance && <PortfolioTrends data={data} />}
 
@@ -327,6 +298,35 @@ function PortfolioDashboard() {
             </div>
           )}
         </CardContent>
+      </Card>
+
+      {/* Where we're working: projects by city, and how many people are on each city's projects. */}
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <CardTitle className="flex items-center gap-2"><MapIcon className="size-4 text-primary" /> Where we're working</CardTitle>
+              <CardDescription>Projects by city and the people on them. Tap a city to see its projects.</CardDescription>
+            </div>
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/projects?view=map">Full map <ArrowRight /></Link>
+            </Button>
+          </div>
+        </CardHeader>
+        <div className="border-t">
+          {isLoading ? (
+            <Skeleton className="h-80 rounded-none sm:h-96 lg:h-[500px]" />
+          ) : (
+            <Suspense fallback={<Skeleton className="h-80 rounded-none sm:h-96 lg:h-[500px]" />}>
+              <ProjectMap
+                variant="dashboard"
+                projects={projects.filter((p) => p.status !== "archived")}
+                assignments={data.assignments}
+                progressOf={(p) => perf.get(p.id)?.progress ?? 0}
+              />
+            </Suspense>
+          )}
+        </div>
       </Card>
 
       {/* Project financial health */}
