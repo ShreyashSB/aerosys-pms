@@ -45,7 +45,8 @@ export const ProjectInputSchema = z
     code: z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? undefined : v), z.string().trim().max(80).optional()),
     name: z.string().trim().min(4, 'Name must be at least 4 characters').max(160),
     clientName: z.string().trim().min(2, 'Client is required').max(120),
-    site: z.string().trim().min(2, 'Site / location is required').max(120),
+    /** Optional building, campus or area. Left blank, it is filled with the city. */
+    site: z.string().trim().max(120).default(''),
     ...locationFields,
     projectType: z.string().trim().min(2, 'Project type is required').max(80),
     workOrderNo: z.string().trim().max(60).default(''),
@@ -67,7 +68,13 @@ export const ProjectInputSchema = z
     status: z.enum(PROJECT_STATUSES).default('planning'),
   })
   .refine((p) => p.endDate >= p.startDate, { path: ['endDate'], message: 'Expected completion must be after the start date' })
-  .superRefine(checkLocation);
+  .superRefine(checkLocation)
+  .superRefine((p, ctx) => {
+    if (!p.site && !p.city) ctx.addIssue({ code: 'custom', path: ['city'], message: 'Pick a city' });
+    else if (p.site && p.site.length < 2) ctx.addIssue({ code: 'custom', path: ['site'], message: 'Site / area must be at least 2 characters' });
+  })
+  // Lists, logs and search show the site name, so a project without one uses its city.
+  .transform((p) => ({ ...p, site: p.site || p.city || '' }));
 
 export type ProjectInput = z.infer<typeof ProjectInputSchema>;
 

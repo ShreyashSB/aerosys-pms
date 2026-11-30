@@ -115,6 +115,15 @@ describe('Employees and projects (e2e)', () => {
     expect(lookups.body.projectTypes).toEqual(expect.arrayContaining(['Commissioning', 'Audit']));
   });
 
+  it('uses the city as the site when Site / area is left blank, and needs one of the two', async () => {
+    const res = await api()
+      .post('/api/projects')
+      .send(project({ name: `Blank site ${run}`, site: '', state: 'Maharashtra', city: 'Nashik' }))
+      .expect(201);
+    expect(res.body).toMatchObject({ site: 'Nashik', city: 'Nashik' });
+    await api().post('/api/projects').send(project({ name: `No place ${run}`, site: '' })).expect(400);
+  });
+
   it('reuses an existing client when the name differs only in case', async () => {
     await api()
       .post('/api/projects')
