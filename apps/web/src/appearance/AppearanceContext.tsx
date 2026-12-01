@@ -21,9 +21,10 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 /**
  * "standard" is the original design; "studio" is the softer look with floating panels, rounded cards and pill buttons;
  * "calm" puts the page on a green ground with a pill menu across the top, cream cards and a greeting with big numbers
- * on the dashboard. All three are look and feel only: the same pages, numbers and charts in every style.
+ * on the dashboard; "lavender" keeps the standard layout on a quiet grey-violet page with a dusty lavender accent.
+ * All four are look and feel only: the same pages, numbers and charts in every style.
  */
-export type Style = "standard" | "studio" | "calm";
+export type Style = "standard" | "studio" | "calm" | "lavender";
 export type ThemePref = "system" | "light" | "dark" | "sunlight";
 export type ResolvedTheme = Exclude<ThemePref, "system">;
 export type ViewPref = "auto" | "classic" | "topnav" | "field";
@@ -56,6 +57,7 @@ export const STYLE_OPTIONS: Array<{ value: Style; label: string; hint: string }>
   { value: "standard", label: "Standard", hint: "The original design. Crisp and compact, best for site use" },
   { value: "studio", label: "Studio", hint: "Same layout, softer finish: floating panels, rounded cards, pill buttons" },
   { value: "calm", label: "Calm", hint: "Bolder: pill menu across the top on laptops, green ground, big greeting and numbers" },
+  { value: "lavender", label: "Lavender", hint: "Quiet and refined: soft grey-violet page, white cards, a dusty lavender accent" },
 ];
 
 export const THEME_OPTIONS: Array<{ value: ThemePref; label: string; hint: string }> = [
@@ -142,7 +144,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     root.dataset.density = appearance.density;
     // The phone's status bar (and Android's app switcher) takes this colour, so match the header of the chosen look.
     // Use the colour the top bar has in each style (see the [data-slot="topbar"] rules in index.css).
-    const token = { calm: "--calm-ground", studio: "--color-background", standard: "--color-surface" }[appearance.style];
+    const token = { calm: "--calm-ground", studio: "--color-background", standard: "--color-surface", lavender: "--color-surface" }[appearance.style];
     const surface = getComputedStyle(root).getPropertyValue(token).trim();
     if (surface) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", surface);
     try {

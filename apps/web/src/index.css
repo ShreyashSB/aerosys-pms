@@ -438,6 +438,155 @@
   [data-style="calm"] main > * { animation: calm-rise 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 }
 
+/* ------------------------------------------------------------------------------------------------
+ * Lavender style (data-style="lavender" on <html>). Inspired by Calm but quieter: the standard layout
+ * (side menu, top bar or field tabs) on a soft grey-violet page, white cards with thin borders, restrained
+ * corners and a thin lavender line under page titles. Lavender is used sparingly: the active menu item,
+ * primary buttons, links, focus rings and chart highlights. Everything else is neutral grey-violet, and
+ * the status colours (green, amber, red) are kept clear but slightly desaturated. Look and feel only.
+ * Light: lavender on near-white. Dark: soft lilac on deep violet-grey. Sunlight: black text, deep plum
+ * accent and visible borders.
+ * ---------------------------------------------------------------------------------------------- */
+[data-style="lavender"] {
+  --font-display: "Inter Tight", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --lav-accent: #7c6ba6;
+  --lav-nav-icon: #c9bdeb;
+  --lav-shadow: 0 1px 2px rgb(42 38 56 / 0.04);
+
+  --color-background: #f6f4f9;
+  --color-surface: #ffffff;
+  --color-foreground: #2a2638;
+  --color-muted: #f1eef5;
+  --color-muted-foreground: #6b6580;
+  --color-border: #e6e1ee;
+  --color-input: #d5cfe0;
+  --color-ring: #7c6ba6;
+
+  --color-primary: #4b3f72;
+  --color-primary-hover: #3d335f;
+  --color-primary-foreground: #ffffff;
+  --color-primary-soft: #efebf7;
+
+  --color-sidebar: #231f30;
+  --color-sidebar-foreground: #cfc9dd;
+  --color-sidebar-active: #4b3f72;
+
+  --color-success: #2f7a57;
+  --color-success-soft: #e8f2ec;
+  --color-warning: #95621a;
+  --color-warning-soft: #f8f0e2;
+  --color-danger: #b04646;
+  --color-danger-soft: #f8eaea;
+  --color-info: #4b3f72;
+  --color-info-soft: #efebf7;
+
+  /* Charts: lavender leads, with sage-teal and warm sand beside it. */
+  --color-series-1: #7c6ba6;
+  --color-series-2: #b39a6a;
+  --color-series-3: #6e968c;
+  /* "Earned value": lavender area, sand cost line (a shade deeper than the bar sand so the thin line reads on white).
+   * "In and out": sage-teal in, sand out, plum net line. */
+  --color-trend-earned: #7c6ba6; --color-trend-cost: #a88b57;
+  --color-inout-in: #7fa39a; --color-inout-out: #c9b48f; --color-inout-net: #4b3f72;
+  --color-seq-1: #4b3f72; --color-seq-2: #6a5a99; --color-seq-3: #8f80bd; --color-seq-4: #b2a6d4; --color-seq-5: #cfc6e5; --color-seq-6: #e6e1f2; --color-seq-7: #7c6ba6; --color-seq-8: #a194cb;
+}
+[data-style="lavender"][data-theme="dark"] {
+  --lav-accent: #b7a8e0;
+  --lav-nav-icon: #b7a8e0;
+  --lav-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+
+  --color-background: #17141f;
+  --color-surface: #211d2c;
+  --color-foreground: #ece8f4;
+  --color-muted: #2a2538;
+  --color-muted-foreground: #a9a2bd;
+  --color-border: #2e2840;
+  --color-input: #3e3653;
+  --color-ring: #b7a8e0;
+
+  --color-primary: #b7a8e0;
+  --color-primary-hover: #c8bcea;
+  --color-primary-foreground: #17141f;
+  --color-primary-soft: #2f2847;
+
+  --color-sidebar: #120f19;
+  --color-sidebar-foreground: #c4bdd4;
+  --color-sidebar-active: #2f2847;
+
+  --color-success: #6fc39a;
+  --color-success-soft: #18291f;
+  --color-warning: #e0b060;
+  --color-warning-soft: #2e2416;
+  --color-danger: #e88484;
+  --color-danger-soft: #331a1d;
+  --color-success-foreground: #17141f;
+  --color-danger-foreground: #17141f;
+  --color-info: #b7a8e0;
+  --color-info-soft: #2f2847;
+
+  --color-series-1: #b7a8e0;
+  --color-series-2: #d8c59e;
+  --color-series-3: #8dbfb3;
+  --color-trend-earned: #b7a8e0; --color-trend-cost: #d8c59e;
+  --color-inout-in: #8dbfb3; --color-inout-out: #d8c59e; --color-inout-net: #ece8f4;
+  --color-seq-1: #d4cbef; --color-seq-2: #b7a8e0; --color-seq-3: #9584c6; --color-seq-4: #7867a8; --color-seq-5: #5e508a; --color-seq-6: #483d6c; --color-seq-7: #a696d6; --color-seq-8: #8676b8;
+}
+/* Sunlight: black text, white page, deep plum accent, borders you can see. Status colours keep Sunlight's strong ones. */
+[data-style="lavender"][data-theme="sunlight"] {
+  --lav-accent: #3a2f60;
+  --lav-nav-icon: #d9d0f2;
+  --color-background: #ffffff;
+  --color-surface: #ffffff;
+  --color-foreground: #000000;
+  --color-muted: #f0eef4;
+  --color-muted-foreground: #2e2a3a;
+  --color-border: #9a93aa;
+  --color-input: #5e5770;
+  --color-ring: #3a2f60;
+
+  --color-primary: #3a2f60;
+  --color-primary-hover: #2a2148;
+  --color-primary-foreground: #ffffff;
+  --color-primary-soft: #e6e1f2;
+
+  --color-sidebar: #1a1527;
+  --color-sidebar-foreground: #ebe7f3;
+  --color-sidebar-active: #3a2f60;
+
+  --color-success: #065c35;
+  --color-success-soft: #dcf1e5;
+  --color-warning: #6e3e00;
+  --color-warning-soft: #fbecd2;
+  --color-danger: #9a1a1a;
+  --color-danger-soft: #fbe2e2;
+  --color-info: #3a2f60;
+  --color-info-soft: #e6e1f2;
+
+  --color-series-1: #4b3f72;
+  --color-series-2: #8a6a30;
+  --color-series-3: #3e6e62;
+  --color-trend-earned: #4b3f72; --color-trend-cost: #7a5f2c;
+  --color-inout-in: #3e6e62; --color-inout-out: #8a6a30; --color-inout-net: #000000;
+  --color-seq-1: #2a2148; --color-seq-2: #3a2f60; --color-seq-3: #5e4f8f; --color-seq-4: #8a7cb8; --color-seq-5: #b5aad6; --color-seq-6: #d8d1ec; --color-seq-7: #4b3f72; --color-seq-8: #7465a6;
+}
+
+/* Restrained corners and a whisper of shadow; cards keep their thin border in every mode. */
+[data-style="lavender"] [data-slot="card"] { border-radius: 12px; box-shadow: var(--lav-shadow); }
+[data-style="lavender"] [data-slot="button"] { border-radius: 8px; }
+[data-style="lavender"] [data-slot="search"] { border-radius: 8px; }
+
+/* Side menu: the active item's icon in lilac instead of the standard sky blue. */
+[data-style="lavender"] [data-slot="sidebar"] .text-sky-300 { color: var(--lav-nav-icon); }
+
+/* Titles and big numbers in the tighter display face, with a thin lavender line under the page title (like Calm,
+ * but finer). Sizes are in em so the line scales with the text and sits clear of the next line when a title wraps. */
+[data-style="lavender"] [data-slot="page-title"] {
+  font-family: var(--font-display); font-weight: 500; letter-spacing: -0.015em; line-height: 1.4;
+  text-decoration: underline; text-decoration-color: var(--lav-accent); text-decoration-skip-ink: none;
+  text-decoration-thickness: 0.06em; text-underline-offset: 0.24em;
+}
+[data-style="lavender"] [data-slot="metric"] { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.015em; }
+
 /* Density. Tailwind sizes are in rem, so changing the root font size scales text, spacing and
  * control heights together. "comfortable" makes the default button about 40px tall for gloved/large thumbs. */
 html[data-density="compact"] { font-size: 15px; }

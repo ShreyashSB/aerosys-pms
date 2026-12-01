@@ -134,7 +134,7 @@ function ViewPreviewParts({ laptop, phone }: { laptop: View; phone: View }) {
   );
 }
 
-/** Mini drawing of each style: flat panels with borders, floating rounded panels on a blue ground, or a pill menu on green. */
+/** Mini drawing of each style: flat panels with borders, floating rounded panels on a blue ground, a pill menu on green, or a plum menu on grey-violet. */
 function StylePreview({ style }: { style: Style }) {
   if (style === "calm") {
     // Pill menu across the top on a green ground, a big greeting line and cream cards.
@@ -149,6 +149,23 @@ function StylePreview({ style }: { style: Style }) {
         <div className="flex flex-1 gap-1">
           <div className="flex-[3] rounded-[5px]" style={{ background: "#f7f6ef" }} />
           <div className="flex-[2] rounded-[5px]" style={{ background: "#f7f6ef" }} />
+        </div>
+      </div>
+    );
+  }
+  if (style === "lavender") {
+    // Plum side menu, a soft grey-violet page with a thin lavender line under the title, and white cards.
+    return (
+      <div className="flex h-16 overflow-hidden rounded-md border" style={{ background: "#f6f4f9", borderColor: "#e6e1ee" }}>
+        <div className="flex w-3.5 flex-col items-center gap-0.5 pt-1.5" style={{ background: "#231f30" }}>
+          <div className="h-1 w-2 rounded-sm" style={{ background: "#4b3f72" }} />
+        </div>
+        <div className="flex flex-1 flex-col gap-1 p-1">
+          <div className="h-1.5 w-1/2 rounded-sm border-b-2" style={{ background: "#2a2638", borderBottomColor: "#7c6ba6" }} />
+          <div className="flex flex-1 gap-1">
+            <div className="flex-1 rounded-[4px] border bg-white" style={{ borderColor: "#e6e1ee" }} />
+            <div className="flex-1 rounded-[4px] border bg-white" style={{ borderColor: "#e6e1ee" }} />
+          </div>
         </div>
       </div>
     );
@@ -215,7 +232,7 @@ export function AppearanceCard() {
           </div>
         </CardHeader>
         <CardContent className="space-y-6">
-          <OptionTiles name="style" legend="Style" value={style} options={STYLE_OPTIONS} onChange={(v) => set({ style: v })} preview={(v) => <StylePreview style={v} />} note="Changes the look only. Every style shows the same pages, numbers and charts." />
+          <OptionTiles name="style" legend="Style" value={style} options={STYLE_OPTIONS} onChange={(v) => set({ style: v })} preview={(v) => <StylePreview style={v} />} columns="lg:grid-cols-4" note="Changes the look only. Every style shows the same pages, numbers and charts." />
           <OptionTiles name="theme" legend="Theme" value={theme} options={THEME_OPTIONS} onChange={(v) => set({ theme: v })} preview={(v) => <ThemePreview theme={v} />} columns="sm:grid-cols-4" />
           <OptionTiles name="view" legend="View" value={view} options={VIEW_OPTIONS} onChange={(v) => set({ view: v })} preview={(v) => <ViewPreview view={v} />} columns="sm:grid-cols-4" />
           <OptionTiles name="density" legend="Size" value={density} options={DENSITY_OPTIONS} onChange={(v) => set({ density: v })} preview={(v) => <DensityPreview density={v} />} />

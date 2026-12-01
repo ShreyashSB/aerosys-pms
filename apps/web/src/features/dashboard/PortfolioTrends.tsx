@@ -3,7 +3,7 @@
  * - "Earned value across N projects": cumulative earned value vs cost to date over the last 13 weeks.
  * - "In and out, week by week": earned value added (up) and cost added (down) per week, with the net as a line.
  * Colours follow the active style and theme (--color-trend-*, --color-inout-* in index.css): blues in Standard
- * and Studio, the Calm demo's greens in Calm, each tuned for Light, Dark and Sunlight.
+ * and Studio, the Calm demo's greens in Calm, lavender with sage-teal and sand in Lavender, each tuned for Light, Dark and Sunlight.
  */
 import { useMemo, useState } from "react";
 import { Area, AreaChart, Bar, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
