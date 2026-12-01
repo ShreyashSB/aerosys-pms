@@ -232,6 +232,8 @@
  * data-ground (main, top bar, calm header) swaps the same tokens to the GROUND palette (light text on green),
  * and every card, input or popover inside it switches back to the card palette. So text is always on the
  * surface it was designed for and never ends up as grey-on-green.
+ *
+ * The layout rules below also apply to the Lavender style, which sets the same --calm-* tokens in its own colours.
  * ---------------------------------------------------------------------------------------------- */
 [data-style="calm"] {
   /* Dashboard trend charts in Calm's greens. */
@@ -252,6 +254,11 @@
   --calm-accent: #c9e5a0;
   --calm-ring-track: rgb(255 255 255 / 0.18);
   --calm-shadow: 0 1px 2px rgb(20 24 19 / 0.06), 0 12px 32px rgb(20 24 19 / 0.12);
+  /* phone dock */
+  --calm-dock: #141813;
+  --calm-dock-accent: #c9e5a0;
+  --calm-dock-accent-soft: rgb(201 229 160 / 0.2);
+  --calm-dock-muted: #d3dccb;
   /* card palette */
   --calm-card: #f7f6ef;
   --calm-card-fg: #171c15;
@@ -291,6 +298,7 @@
   --calm-pill-fg: #10160e;
   --calm-ring-track: rgb(255 255 255 / 0.12);
   --calm-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px rgb(0 0 0 / 0.3);
+  --calm-dock: #232d1f;
   --calm-card: #1a2117;
   --calm-card-fg: #e9eee3;
   --calm-card-muted: #242d20;
@@ -321,6 +329,8 @@
   --calm-pill-fg: #ffffff;
   --calm-accent: #2f5323;
   --calm-ring-track: #c3ccbb;
+  --calm-dock: #000000;
+  --calm-dock-muted: #ffffff;
   --calm-card: #ffffff;
   --calm-card-fg: #000000;
   --calm-card-muted: #eef1ea;
@@ -331,10 +341,10 @@
   --color-input: #5b6455;
   --color-ring: #2f5323;
 }
-[data-style="calm"] body { background: var(--calm-ground); }
+:is([data-style="calm"], [data-style="lavender"]) body { background: var(--calm-ground); }
 
 /* Ground palette for everything that sits straight on the green. */
-[data-style="calm"] [data-ground] {
+:is([data-style="calm"], [data-style="lavender"]) [data-ground] {
   --color-foreground: var(--calm-on);
   --color-muted-foreground: var(--calm-on-muted);
   --color-border: var(--calm-line);
@@ -346,7 +356,7 @@
   color: var(--color-foreground);
 }
 /* ...and back to the card palette inside cards, fields, outline buttons and anything drawn on a surface. */
-[data-style="calm"] [data-ground] :is([data-slot="card"], [data-slot="search"], .bg-surface, input, select, textarea, [role="dialog"], [role="menu"], [role="listbox"], [data-slot="button"][data-variant="outline"]:not([data-ground-outline])) {
+:is([data-style="calm"], [data-style="lavender"]) [data-ground] :is([data-slot="card"], [data-slot="search"], .bg-surface, input, select, textarea, [role="dialog"], [role="menu"], [role="listbox"], [data-slot="button"][data-variant="outline"]:not([data-ground-outline])) {
   --color-foreground: var(--calm-card-fg);
   --color-muted-foreground: var(--calm-card-muted-fg);
   --color-border: var(--calm-card-border);
@@ -359,74 +369,73 @@
 }
 
 /* Fields that sit straight on the ground get a solid cream fill so their text stays dark on light. */
-[data-style="calm"] [data-ground] :is(select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="range"])) { background-color: var(--calm-card); border-color: transparent; }
-[data-style="calm"][data-theme="sunlight"] [data-ground] :is(select, textarea, input) { border-color: var(--calm-card-border); }
+:is([data-style="calm"], [data-style="lavender"]) [data-ground] :is(select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="range"])) { background-color: var(--calm-card); border-color: transparent; }
+:is([data-style="calm"], [data-style="lavender"])[data-theme="sunlight"] [data-ground] :is(select, textarea, input) { border-color: var(--calm-card-border); }
 
 /* Laptops: the calm header replaces the top bar. Phones keep the top bar, drawn on the ground. */
-@media (min-width: 1024px) { [data-style="calm"] [data-slot="topbar"] { display: none; } }
-[data-style="calm"] [data-slot="topbar"] { background: var(--calm-ground); border-bottom-color: transparent; backdrop-filter: none; }
-[data-style="calm"] [data-slot="calm-header"] { background: var(--calm-ground); }
-[data-style="calm"] [data-slot="calm-header"] [data-slot="button"][data-variant="ghost"],
-[data-style="calm"] [data-slot="topbar"] [data-slot="button"][data-variant="ghost"] { border-radius: 999px; border: 1px solid var(--calm-line); }
-[data-style="calm"] [data-slot="calm-header"] [data-slot="button"][data-variant="ghost"] { width: 2.75rem; height: 2.75rem; }
-[data-style="calm"] [data-slot="profile"] { border-radius: 999px; }
+@media (min-width: 1024px) { :is([data-style="calm"], [data-style="lavender"]) [data-slot="topbar"] { display: none; } }
+:is([data-style="calm"], [data-style="lavender"]) [data-slot="topbar"] { background: var(--calm-ground); border-bottom-color: transparent; backdrop-filter: none; }
+:is([data-style="calm"], [data-style="lavender"]) [data-slot="calm-header"] { background: var(--calm-ground); }
+:is([data-style="calm"], [data-style="lavender"]) [data-slot="calm-header"] [data-slot="button"][data-variant="ghost"],
+:is([data-style="calm"], [data-style="lavender"]) [data-slot="topbar"] [data-slot="button"][data-variant="ghost"] { border-radius: 999px; border: 1px solid var(--calm-line); }
+:is([data-style="calm"], [data-style="lavender"]) [data-slot="calm-header"] [data-slot="button"][data-variant="ghost"] { width: 2.75rem; height: 2.75rem; }
+:is([data-style="calm"], [data-style="lavender"]) [data-slot="profile"] { border-radius: 999px; }
 /* Smaller laptops: the pill menu needs the room, so the profile shows just the avatar (name and role are in its menu). */
 @media (max-width: 1535.98px) {
-  [data-style="calm"] [data-slot="calm-header"] [data-slot="profile"] > :not([data-slot="avatar"]):not(:first-child) { display: none; }
-  [data-style="calm"] [data-slot="calm-header"] [data-slot="profile"] { padding-right: 0.25rem; }
+  :is([data-style="calm"], [data-style="lavender"]) [data-slot="calm-header"] [data-slot="profile"] > :not([data-slot="avatar"]):not(:first-child) { display: none; }
+  :is([data-style="calm"], [data-style="lavender"]) [data-slot="calm-header"] [data-slot="profile"] { padding-right: 0.25rem; }
 }
 
 /* Cards: soft, borderless (except Sunlight), big corners. */
-[data-style="calm"] [data-slot="card"] { border-radius: 22px; box-shadow: var(--calm-shadow); }
-[data-style="calm"]:not([data-theme="sunlight"]) [data-slot="card"] { border-width: 0; }
-[data-style="calm"] [data-slot="card"] [data-slot="card"] { box-shadow: none; }
+:is([data-style="calm"], [data-style="lavender"]) [data-slot="card"] { border-radius: 22px; box-shadow: var(--calm-shadow); }
+:is([data-style="calm"], [data-style="lavender"]):not([data-theme="sunlight"]) [data-slot="card"] { border-width: 0; }
+:is([data-style="calm"], [data-style="lavender"]) [data-slot="card"] [data-slot="card"] { box-shadow: none; }
 
 /* Pills everywhere. */
-[data-style="calm"] [data-slot="button"] { border-radius: 999px; }
-[data-style="calm"] [data-slot="button"][data-variant="outline"] { border-color: var(--color-border); }
-[data-style="calm"] [data-ground] [data-ground-outline][data-slot="button"][data-variant="outline"] { --color-foreground: var(--calm-on); background: transparent; border-color: var(--calm-line); color: var(--calm-on); }
-[data-style="calm"] [data-ground-outline]:hover { background: var(--calm-glass); }
-[data-style="calm"] [data-slot="search"] { border-radius: 999px; background: var(--calm-card); border-color: transparent; }
-[data-style="calm"][data-theme="sunlight"] [data-slot="search"] { border-color: var(--calm-card-border); }
-[data-style="calm"] [data-slot="tabs-list"] { border-bottom-width: 0; gap: 0.375rem; padding-bottom: 2px; }
-[data-style="calm"] [data-slot="tab"] { margin-bottom: 0; border-bottom-width: 0; border-radius: 999px; padding: 0.5rem 0.95rem; color: var(--color-foreground); }
-[data-style="calm"] [data-ground] [data-slot="tabs-arrow"] { background: var(--calm-ground); border-radius: 999px; }
-[data-style="calm"] [data-slot="tab"][data-state="active"] { background: var(--calm-pill); color: var(--calm-pill-fg); }
+:is([data-style="calm"], [data-style="lavender"]) [data-slot="button"] { border-radius: 999px; }
+:is([data-style="calm"], [data-style="lavender"]) [data-slot="button"][data-variant="outline"] { border-color: var(--color-border); }
+:is([data-style="calm"], [data-style="lavender"]) [data-ground] [data-ground-outline][data-slot="button"][data-variant="outline"] { --color-foreground: var(--calm-on); background: transparent; border-color: var(--calm-line); color: var(--calm-on); }
+:is([data-style="calm"], [data-style="lavender"]) [data-ground-outline]:hover { background: var(--calm-glass); }
+:is([data-style="calm"], [data-style="lavender"]) [data-slot="search"] { border-radius: 999px; background: var(--calm-card); border-color: transparent; }
+:is([data-style="calm"], [data-style="lavender"])[data-theme="sunlight"] [data-slot="search"] { border-color: var(--calm-card-border); }
+:is([data-style="calm"], [data-style="lavender"]) [data-slot="tabs-list"] { border-bottom-width: 0; gap: 0.375rem; padding-bottom: 2px; }
+:is([data-style="calm"], [data-style="lavender"]) [data-slot="tab"] { margin-bottom: 0; border-bottom-width: 0; border-radius: 999px; padding: 0.5rem 0.95rem; color: var(--color-foreground); }
+:is([data-style="calm"], [data-style="lavender"]) [data-ground] [data-slot="tabs-arrow"] { background: var(--calm-ground); border-radius: 999px; }
+:is([data-style="calm"], [data-style="lavender"]) [data-slot="tab"][data-state="active"] { background: var(--calm-pill); color: var(--calm-pill-fg); }
 
 /* Type: big friendly headings and numbers. */
-[data-style="calm"] [data-slot="page-title"] {
+:is([data-style="calm"], [data-style="lavender"]) [data-slot="page-title"] {
   font-family: var(--font-display); font-weight: 500; letter-spacing: -0.02em; font-size: 1.6rem; margin-bottom: 0.4rem;
 }
-[data-style="calm"] [data-slot="calm-greeting"] {
+:is([data-style="calm"], [data-style="lavender"]) [data-slot="calm-greeting"] {
   font-family: var(--font-display); font-weight: 500; letter-spacing: -0.03em; font-size: 2.4rem;
 }
-/* Green underline under every line of a title, like the demo. Sizes are in em so they scale with the text, and
+/* Accent underline (green in Calm, lilac in Lavender) under every line of a title, like the demo. Sizes are in em so they scale with the text, and
  * the line height leaves room for the underline below the descenders, so it never touches the next line when
  * a title wraps (the clash seen on phones came from the old 1.02-1.15 line height). */
-[data-style="calm"] :is([data-slot="page-title"], [data-slot="calm-greeting"]) {
+:is([data-style="calm"], [data-style="lavender"]) :is([data-slot="page-title"], [data-slot="calm-greeting"]) {
   line-height: 1.38;
   text-decoration: underline; text-decoration-color: var(--calm-accent); text-decoration-skip-ink: none;
   text-decoration-thickness: 0.085em; text-underline-offset: 0.2em;
 }
-[data-style="calm"] [data-slot="hero-number"] { font-family: var(--font-display); font-weight: 400; letter-spacing: -0.03em; font-size: 2.1rem; line-height: 1.05; }
+:is([data-style="calm"], [data-style="lavender"]) [data-slot="hero-number"] { font-family: var(--font-display); font-weight: 400; letter-spacing: -0.03em; font-size: 2.1rem; line-height: 1.05; }
 @media (min-width: 640px) {
-  [data-style="calm"] [data-slot="page-title"] { font-size: 2rem; }
-  [data-style="calm"] [data-slot="calm-greeting"] { font-size: 3.5rem; }
-  [data-style="calm"] [data-slot="hero-number"] { font-size: 2.6rem; }
+  :is([data-style="calm"], [data-style="lavender"]) [data-slot="page-title"] { font-size: 2rem; }
+  :is([data-style="calm"], [data-style="lavender"]) [data-slot="calm-greeting"] { font-size: 3.5rem; }
+  :is([data-style="calm"], [data-style="lavender"]) [data-slot="hero-number"] { font-size: 2.6rem; }
 }
-@media (min-width: 1280px) { [data-style="calm"] [data-slot="hero-number"] { font-size: 3.1rem; } }
-[data-style="calm"] [data-slot="metric"] { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.02em; }
+@media (min-width: 1280px) { :is([data-style="calm"], [data-style="lavender"]) [data-slot="hero-number"] { font-size: 3.1rem; } }
+:is([data-style="calm"], [data-style="lavender"]) [data-slot="metric"] { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.02em; }
 
 /* Field view tab bar: a dark floating pill, like a phone dock. */
 @media (max-width: 1023.98px) {
-  [data-style="calm"] [data-slot="bottom-nav"] {
+  :is([data-style="calm"], [data-style="lavender"]) [data-slot="bottom-nav"] {
     left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom));
     padding: 4px 6px; border-radius: 999px; border-top-width: 0; backdrop-filter: none;
-    background: #141813; box-shadow: 0 10px 30px rgb(0 0 0 / 0.28);
-    --color-primary: #c9e5a0; --color-primary-soft: rgb(201 229 160 / 0.2); --color-muted-foreground: #d3dccb; --color-foreground: #ffffff;
+    background: var(--calm-dock); box-shadow: 0 10px 30px rgb(0 0 0 / 0.28);
+    --color-primary: var(--calm-dock-accent); --color-primary-soft: var(--calm-dock-accent-soft); --color-muted-foreground: var(--calm-dock-muted); --color-foreground: #ffffff;
   }
-  [data-style="calm"][data-theme="sunlight"] [data-slot="bottom-nav"] { background: #000000; --color-muted-foreground: #ffffff; --color-primary: #c9e5a0; }
-  [data-style="calm"][data-theme="dark"] [data-slot="bottom-nav"] { background: #232d1f; border: 1px solid rgb(255 255 255 / 0.1); }
+  :is([data-style="calm"], [data-style="lavender"])[data-theme="dark"] [data-slot="bottom-nav"] { border: 1px solid rgb(255 255 255 / 0.1); }
 }
 
 /* Gentle motion: each page rises in softly when you switch pages. Off for people who ask for less motion. */
@@ -435,42 +444,66 @@
   to { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-style="calm"] main > * { animation: calm-rise 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  :is([data-style="calm"], [data-style="lavender"]) main > * { animation: calm-rise 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 }
 
 /* ------------------------------------------------------------------------------------------------
- * Lavender style (data-style="lavender" on <html>). Inspired by Calm but quieter: the standard layout
- * (side menu, top bar or field tabs) on a soft grey-violet page, white cards with thin borders, restrained
- * corners and a thin lavender line under page titles. Lavender is used sparingly: the active menu item,
- * primary buttons, links, focus rings and chart highlights. Everything else is neutral grey-violet, and
- * the status colours (green, amber, red) are kept clear but slightly desaturated. Look and feel only.
- * Light: lavender on near-white. Dark: soft lilac on deep violet-grey. Sunlight: black text, deep plum
- * accent and visible borders.
+ * Lavender style (data-style="lavender" on <html>). Calm's layout in plum and lavender: the same pill menu
+ * across the top on laptops, ground and card palettes, greeting with big numbers, pill tabs, floating dock and
+ * gentle motion (the Calm layout rules above apply to both styles). Only the colours differ, set here through
+ * the same --calm-* tokens. Lavender is kept to accents (title lines, the progress ring, buttons on the ground,
+ * the dock's active tab, focus rings, chart highlights); everything else is neutral grey-violet, and the status
+ * colours are slightly desaturated. Light: plum ground, soft white cards. Dark: deep violet-grey with lilac.
+ * Sunlight: pale lavender ground, white cards, black text and pills.
  * ---------------------------------------------------------------------------------------------- */
 [data-style="lavender"] {
   --font-display: "Inter Tight", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --lav-accent: #7c6ba6;
-  --lav-nav-icon: #c9bdeb;
-  --lav-shadow: 0 1px 2px rgb(42 38 56 / 0.04);
+  /* ground */
+  --calm-ground: #4b3f72;
+  --calm-on: #ffffff;
+  --calm-on-muted: #dcd5ee;
+  --calm-line: rgb(255 255 255 / 0.22);
+  --calm-glass: rgb(255 255 255 / 0.10);
+  --calm-ground-primary: #c9bdeb;
+  --calm-ground-primary-fg: #1f1a2e;
+  /* pills and accents */
+  --calm-pill: #1f1a2e;
+  --calm-pill-fg: #ffffff;
+  --calm-accent: #c9bdeb;
+  --calm-ring-track: rgb(255 255 255 / 0.18);
+  --calm-shadow: 0 1px 2px rgb(31 26 46 / 0.06), 0 12px 32px rgb(31 26 46 / 0.14);
+  /* phone dock */
+  --calm-dock: #1f1a2e;
+  --calm-dock-accent: #c9bdeb;
+  --calm-dock-accent-soft: rgb(201 189 235 / 0.2);
+  --calm-dock-muted: #ddd6ef;
+  /* card palette */
+  --calm-card: #f8f6fb;
+  --calm-card-fg: #2a2638;
+  --calm-card-muted: #eeeaf4;
+  --calm-card-muted-fg: #6b6580;
+  --calm-card-border: #e6e1ee;
+  --calm-card-primary: #4b3f72;
+  --calm-card-primary-fg: #ffffff;
+  --calm-card-primary-soft: #eae4f6;
 
-  --color-background: #f6f4f9;
-  --color-surface: #ffffff;
-  --color-foreground: #2a2638;
-  --color-muted: #f1eef5;
-  --color-muted-foreground: #6b6580;
-  --color-border: #e6e1ee;
+  --color-surface: var(--calm-card);
+  --color-background: var(--calm-card);
+  --color-foreground: var(--calm-card-fg);
+  --color-muted: var(--calm-card-muted);
+  --color-muted-foreground: var(--calm-card-muted-fg);
+  --color-border: var(--calm-card-border);
   --color-input: #d5cfe0;
   --color-ring: #7c6ba6;
-
-  --color-primary: #4b3f72;
+  --color-primary: var(--calm-card-primary);
   --color-primary-hover: #3d335f;
-  --color-primary-foreground: #ffffff;
-  --color-primary-soft: #efebf7;
-
+  --color-primary-foreground: var(--calm-card-primary-fg);
+  --color-primary-soft: var(--calm-card-primary-soft);
   --color-sidebar: #231f30;
-  --color-sidebar-foreground: #cfc9dd;
+  --color-sidebar-foreground: #dcd5ee;
   --color-sidebar-active: #4b3f72;
 
+  /* Status: still clearly green, amber and red, a touch softer. */
   --color-success: #2f7a57;
   --color-success-soft: #e8f2ec;
   --color-warning: #95621a;
@@ -478,37 +511,46 @@
   --color-danger: #b04646;
   --color-danger-soft: #f8eaea;
   --color-info: #4b3f72;
-  --color-info-soft: #efebf7;
+  --color-info-soft: #eae4f6;
 
-  /* Charts: lavender leads, with sage-teal and warm sand beside it. */
+  /* Charts: lavender leads, with sage-teal and warm sand beside it. "Earned value": lavender area, sand cost line
+   * (a shade deeper than the bar sand so the thin line reads on the light card). "In and out": sage-teal in,
+   * sand out, plum net line. */
   --color-series-1: #7c6ba6;
   --color-series-2: #b39a6a;
   --color-series-3: #6e968c;
-  /* "Earned value": lavender area, sand cost line (a shade deeper than the bar sand so the thin line reads on white).
-   * "In and out": sage-teal in, sand out, plum net line. */
   --color-trend-earned: #7c6ba6; --color-trend-cost: #a88b57;
   --color-inout-in: #7fa39a; --color-inout-out: #c9b48f; --color-inout-net: #4b3f72;
   --color-seq-1: #4b3f72; --color-seq-2: #6a5a99; --color-seq-3: #8f80bd; --color-seq-4: #b2a6d4; --color-seq-5: #cfc6e5; --color-seq-6: #e6e1f2; --color-seq-7: #7c6ba6; --color-seq-8: #a194cb;
 }
 [data-style="lavender"][data-theme="dark"] {
-  --lav-accent: #b7a8e0;
-  --lav-nav-icon: #b7a8e0;
-  --lav-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
-
-  --color-background: #17141f;
-  --color-surface: #211d2c;
-  --color-foreground: #ece8f4;
-  --color-muted: #2a2538;
-  --color-muted-foreground: #a9a2bd;
-  --color-border: #2e2840;
+  --calm-ground: #17141f;
+  --calm-on: #ece8f4;
+  --calm-on-muted: #b5aec9;
+  --calm-line: rgb(255 255 255 / 0.14);
+  --calm-glass: rgb(255 255 255 / 0.06);
+  --calm-ground-primary: #b7a8e0;
+  --calm-ground-primary-fg: #17141f;
+  --calm-pill: #b7a8e0;
+  --calm-pill-fg: #17141f;
+  --calm-accent: #b7a8e0;
+  --calm-ring-track: rgb(255 255 255 / 0.12);
+  --calm-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px rgb(0 0 0 / 0.3);
+  --calm-dock: #2a2340;
+  --calm-dock-accent: #b7a8e0;
+  --calm-dock-accent-soft: rgb(183 168 224 / 0.2);
+  --calm-dock-muted: #d9d3e8;
+  --calm-card: #211d2c;
+  --calm-card-fg: #ece8f4;
+  --calm-card-muted: #2a2538;
+  --calm-card-muted-fg: #a9a2bd;
+  --calm-card-border: #2e2840;
+  --calm-card-primary: #b7a8e0;
+  --calm-card-primary-fg: #17141f;
+  --calm-card-primary-soft: #2f2847;
   --color-input: #3e3653;
   --color-ring: #b7a8e0;
-
-  --color-primary: #b7a8e0;
   --color-primary-hover: #c8bcea;
-  --color-primary-foreground: #17141f;
-  --color-primary-soft: #2f2847;
-
   --color-sidebar: #120f19;
   --color-sidebar-foreground: #c4bdd4;
   --color-sidebar-active: #2f2847;
@@ -531,24 +573,30 @@
   --color-inout-in: #8dbfb3; --color-inout-out: #d8c59e; --color-inout-net: #ece8f4;
   --color-seq-1: #d4cbef; --color-seq-2: #b7a8e0; --color-seq-3: #9584c6; --color-seq-4: #7867a8; --color-seq-5: #5e508a; --color-seq-6: #483d6c; --color-seq-7: #a696d6; --color-seq-8: #8676b8;
 }
-/* Sunlight: black text, white page, deep plum accent, borders you can see. Status colours keep Sunlight's strong ones. */
+/* Sunlight: a pale lavender ground with black text, white cards with visible borders, black pills. */
 [data-style="lavender"][data-theme="sunlight"] {
-  --lav-accent: #3a2f60;
-  --lav-nav-icon: #d9d0f2;
-  --color-background: #ffffff;
-  --color-surface: #ffffff;
-  --color-foreground: #000000;
-  --color-muted: #f0eef4;
-  --color-muted-foreground: #2e2a3a;
-  --color-border: #9a93aa;
+  --calm-ground: #eeebf4;
+  --calm-on: #000000;
+  --calm-on-muted: #221e2e;
+  --calm-line: #847d96;
+  --calm-glass: rgb(0 0 0 / 0.04);
+  --calm-ground-primary: #000000;
+  --calm-ground-primary-fg: #ffffff;
+  --calm-pill: #000000;
+  --calm-pill-fg: #ffffff;
+  --calm-accent: #3a2f60;
+  --calm-ring-track: #cdc7da;
+  --calm-dock: #000000;
+  --calm-dock-muted: #ffffff;
+  --calm-card: #ffffff;
+  --calm-card-fg: #000000;
+  --calm-card-muted: #f0eef4;
+  --calm-card-muted-fg: #2e2a3a;
+  --calm-card-border: #9a93aa;
+  --calm-card-primary: #000000;
+  --calm-card-primary-soft: #e6e1f2;
   --color-input: #5e5770;
   --color-ring: #3a2f60;
-
-  --color-primary: #3a2f60;
-  --color-primary-hover: #2a2148;
-  --color-primary-foreground: #ffffff;
-  --color-primary-soft: #e6e1f2;
-
   --color-sidebar: #1a1527;
   --color-sidebar-foreground: #ebe7f3;
   --color-sidebar-active: #3a2f60;
@@ -569,23 +617,8 @@
   --color-inout-in: #3e6e62; --color-inout-out: #8a6a30; --color-inout-net: #000000;
   --color-seq-1: #2a2148; --color-seq-2: #3a2f60; --color-seq-3: #5e4f8f; --color-seq-4: #8a7cb8; --color-seq-5: #b5aad6; --color-seq-6: #d8d1ec; --color-seq-7: #4b3f72; --color-seq-8: #7465a6;
 }
-
-/* Restrained corners and a whisper of shadow; cards keep their thin border in every mode. */
-[data-style="lavender"] [data-slot="card"] { border-radius: 12px; box-shadow: var(--lav-shadow); }
-[data-style="lavender"] [data-slot="button"] { border-radius: 8px; }
-[data-style="lavender"] [data-slot="search"] { border-radius: 8px; }
-
-/* Side menu: the active item's icon in lilac instead of the standard sky blue. */
-[data-style="lavender"] [data-slot="sidebar"] .text-sky-300 { color: var(--lav-nav-icon); }
-
-/* Titles and big numbers in the tighter display face, with a thin lavender line under the page title (like Calm,
- * but finer). Sizes are in em so the line scales with the text and sits clear of the next line when a title wraps. */
-[data-style="lavender"] [data-slot="page-title"] {
-  font-family: var(--font-display); font-weight: 500; letter-spacing: -0.015em; line-height: 1.4;
-  text-decoration: underline; text-decoration-color: var(--lav-accent); text-decoration-skip-ink: none;
-  text-decoration-thickness: 0.06em; text-underline-offset: 0.24em;
-}
-[data-style="lavender"] [data-slot="metric"] { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.015em; }
+/* Phone slide-out menu: the active item's icon in lilac instead of the standard sky blue. */
+[data-style="lavender"] [data-slot="sidebar"] .text-sky-300 { color: #c9bdeb; }
 
 /* Density. Tailwind sizes are in rem, so changing the root font size scales text, spacing and
  * control heights together. "comfortable" makes the default button about 40px tall for gloved/large thumbs. */

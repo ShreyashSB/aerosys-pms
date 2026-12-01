@@ -4,7 +4,7 @@ import { useAuth } from "@/auth/AuthContext";
 import { notificationService } from "@/services";
 import { useQueryClient } from "@tanstack/react-query";
 import { PageSkeleton } from "@/components/common/States";
-import { useAppearance } from "@/appearance/AppearanceContext";
+import { useAppearance, usesCalmLayout } from "@/appearance/AppearanceContext";
 import { BottomNav } from "./BottomNav";
 import { CalmHeader } from "./CalmHeader";
 import { Sidebar } from "./Sidebar";
@@ -24,8 +24,8 @@ export function AppShell() {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSE_KEY) === "1");
   const [mobileOpen, setMobileOpen] = useState(false);
   const { resolvedView: view, style } = useAppearance();
-  // Calm style has its own pill header on laptops, so the sidebar, top bar and top menu are for phones only there.
-  const calm = style === "calm";
+  // Calm and Lavender have their own pill header on laptops, so the sidebar, top bar and top menu are for phones only there.
+  const calm = usesCalmLayout(style);
 
   // After sign-in, download the other pages' code in the background so first visits open instantly.
   useEffect(() => {

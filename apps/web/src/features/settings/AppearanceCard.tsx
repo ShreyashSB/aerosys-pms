@@ -134,7 +134,7 @@ function ViewPreviewParts({ laptop, phone }: { laptop: View; phone: View }) {
   );
 }
 
-/** Mini drawing of each style: flat panels with borders, floating rounded panels on a blue ground, a pill menu on green, or a plum menu on grey-violet. */
+/** Mini drawing of each style: flat panels with borders, floating rounded panels on a blue ground, or a pill menu on green (Calm) or plum (Lavender). */
 function StylePreview({ style }: { style: Style }) {
   if (style === "calm") {
     // Pill menu across the top on a green ground, a big greeting line and cream cards.
@@ -154,18 +154,18 @@ function StylePreview({ style }: { style: Style }) {
     );
   }
   if (style === "lavender") {
-    // Plum side menu, a soft grey-violet page with a thin lavender line under the title, and white cards.
+    // Calm's layout in plum: pill menu on a plum ground, a greeting line with a lilac underline and soft cards.
     return (
-      <div className="flex h-16 overflow-hidden rounded-md border" style={{ background: "#f6f4f9", borderColor: "#e6e1ee" }}>
-        <div className="flex w-3.5 flex-col items-center gap-0.5 pt-1.5" style={{ background: "#231f30" }}>
-          <div className="h-1 w-2 rounded-sm" style={{ background: "#4b3f72" }} />
+      <div className="flex h-16 flex-col gap-1 rounded-md p-1" style={{ background: "#4b3f72" }}>
+        <div className="flex h-2 items-center gap-0.5 rounded-full px-0.5" style={{ background: "rgb(255 255 255 / 0.14)" }}>
+          <div className="h-1.5 w-3 rounded-full" style={{ background: "#1f1a2e" }} />
+          <div className="h-1 w-2 rounded-full" style={{ background: "rgb(255 255 255 / 0.5)" }} />
+          <div className="h-1 w-2 rounded-full" style={{ background: "rgb(255 255 255 / 0.5)" }} />
         </div>
-        <div className="flex flex-1 flex-col gap-1 p-1">
-          <div className="h-1.5 w-1/2 rounded-sm border-b-2" style={{ background: "#2a2638", borderBottomColor: "#7c6ba6" }} />
-          <div className="flex flex-1 gap-1">
-            <div className="flex-1 rounded-[4px] border bg-white" style={{ borderColor: "#e6e1ee" }} />
-            <div className="flex-1 rounded-[4px] border bg-white" style={{ borderColor: "#e6e1ee" }} />
-          </div>
+        <div className="h-1.5 w-1/3 rounded-full border-b-2" style={{ background: "#ffffff", borderBottomColor: "#c9bdeb" }} />
+        <div className="flex flex-1 gap-1">
+          <div className="flex-[3] rounded-[5px]" style={{ background: "#f8f6fb" }} />
+          <div className="flex-[2] rounded-[5px]" style={{ background: "#f8f6fb" }} />
         </div>
       </div>
     );
