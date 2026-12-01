@@ -19,7 +19,7 @@ import { ProjectStatusBadge, InstrumentStatusBadge } from "@/components/common/S
 import { CostBreakdown } from "@/features/dashboard/CostBreakdown";
 import { CalmHero } from "@/features/dashboard/CalmHero";
 import { PortfolioTrends } from "@/features/dashboard/PortfolioTrends";
-import { useAppearance } from "@/appearance/AppearanceContext";
+import { useAppearance, usesCalmLayout } from "@/appearance/AppearanceContext";
 import { ExpenseTable } from "@/features/expenses/ExpenseTable";
 import { ProjectFormDialog } from "@/features/projects/ProjectFormDialog";
 import { PnlDrawer } from "@/features/projects/PnlDrawer";
@@ -59,8 +59,8 @@ function PortfolioDashboard() {
   const [showAllInsights, setShowAllInsights] = useState(false);
   const { portfolio: s, scopedProjects: projects, perf, health, isLoading, error, settings, insights } = data;
   const showFinance = can(user.role, "finance.view");
-  // Calm style shows the greeting and the financial numbers as one big header; the numbers are the same as the tiles.
-  const calm = useAppearance().style === "calm";
+  // Calm and Lavender show the greeting and the financial numbers as one big header; the numbers are the same as the tiles.
+  const calm = usesCalmLayout(useAppearance().style);
 
   const rows = useMemo<Row[]>(
     () => projects.filter((p) => p.status !== "archived").map((p) => ({ p, f: perf.get(p.id)!, h: health.get(p.id)! })),

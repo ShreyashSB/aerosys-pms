@@ -24,7 +24,7 @@
         var theme = a.theme || "light";
         if (theme === "system") theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
         var root = document.documentElement;
-        root.dataset.style = a.style === "studio" || a.style === "calm" ? a.style : "standard";
+        root.dataset.style = a.style === "studio" || a.style === "calm" || a.style === "lavender" ? a.style : "standard";
         root.dataset.theme = theme;
         if (theme === "dark") document.querySelector('meta[name="theme-color"]').setAttribute("content", "#121b2c");
         var view = a.view || "auto";
@@ -45,6 +45,9 @@
       html[data-style="calm"] { --boot-bg: #3f5638; --boot-fg: #ffffff; --boot-muted: #dde7d3; --boot-track: rgb(255 255 255 / 0.2); }
       html[data-style="calm"][data-theme="dark"] { --boot-bg: #10160e; --boot-fg: #eef3e8; --boot-muted: #b7c3ae; }
       html[data-style="calm"][data-theme="sunlight"] { --boot-bg: #e9efe3; --boot-fg: #000000; --boot-muted: #1f261b; --boot-track: rgb(0 0 0 / 0.15); }
+      html[data-style="lavender"] { --boot-bg: #4b3f72; --boot-fg: #ffffff; --boot-muted: #dcd5ee; --boot-track: rgb(255 255 255 / 0.2); }
+      html[data-style="lavender"][data-theme="dark"] { --boot-bg: #17141f; --boot-fg: #ece8f4; --boot-muted: #b5aec9; }
+      html[data-style="lavender"][data-theme="sunlight"] { --boot-bg: #eeebf4; --boot-fg: #000000; --boot-muted: #221e2e; --boot-track: rgb(0 0 0 / 0.15); }
       html { background: var(--boot-bg); }
       .boot {
         position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -57,12 +60,12 @@
         width: 24px; height: 24px; border-radius: 50%; border: 3px solid var(--boot-track); border-top-color: #0b5cab;
         animation: boot-spin 0.8s linear infinite;
       }
-      html[data-theme="dark"] .boot-spin, html[data-style="calm"]:not([data-theme="sunlight"]) .boot-spin { border-top-color: currentColor; }
+      html[data-theme="dark"] .boot-spin, html[data-style="calm"]:not([data-theme="sunlight"]) .boot-spin, html[data-style="lavender"]:not([data-theme="sunlight"]) .boot-spin { border-top-color: currentColor; }
       .boot-msg { margin: 0; max-width: 20rem; min-height: 3em; font-size: 14px; line-height: 1.5; color: var(--boot-muted); }
       @keyframes boot-spin { to { transform: rotate(360deg); } }
       @media (prefers-reduced-motion: reduce) { .boot-spin { animation-duration: 2.4s; } }
     </style>
-    <!-- Inter Tight is only used by the Studio and Calm styles (numbers and headings); the standard style doesn't reference it.
+    <!-- Inter Tight is only used by the Studio, Calm and Lavender styles (numbers and headings); the standard style doesn't reference it.
          Loaded without blocking the first paint (media="print" until it arrives), so a slow connection to Google never
          holds up the app; the text shows in the fallback font for a moment instead. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
