@@ -13,14 +13,7 @@ export function StartupScreen({ message = "Opening the app…" }: { message?: st
   const slow = useSyncExternalStore(serverSlow.subscribe, serverSlow.get);
   return (
     <div className="boot" role="status" aria-live="polite" data-boot>
-      <svg className="boot-logo" viewBox="0 0 32 32" aria-hidden>
-        <rect width="32" height="32" rx="7" fill="#0b5cab" />
-        <path
-          d="M16 7c2.5 0 3.2 3.4 1.6 5.6 3.1-.8 7.4.6 7.4 3.4 0 2.5-3.4 3.2-5.6 1.6.8 3.1-.6 7.4-3.4 7.4-2.5 0-3.2-3.4-1.6-5.6-3.1.8-7.4-.6-7.4-3.4 0-2.5 3.4-3.2 5.6-1.6C11.8 11.3 13.2 7 16 7z"
-          fill="#fff"
-        />
-        <circle cx="16" cy="16" r="2" fill="#0b5cab" />
-      </svg>
+      <img className="boot-logo" src="/aerosys-logo.png" alt="" aria-hidden />
       <p className="boot-name">AEROSYS</p>
       <div className="boot-spin" />
       <p className="boot-msg">

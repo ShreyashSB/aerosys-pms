@@ -3,7 +3,7 @@
  * latest version and live numbers. Its only job is to show offline.html (instead of the phone's own error page)
  * when the app is opened with no connection.
  */
-const CACHE = "aerosys-offline-v1";
+const CACHE = "aerosys-offline-v2";
 const OFFLINE_FILES = ["/offline.html", "/icon-192.png"];
 
 self.addEventListener("install", (event) => {
