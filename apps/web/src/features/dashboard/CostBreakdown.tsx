@@ -11,15 +11,16 @@ export const COST_HEADS: Array<{ key: CostHead; label: string; hint: string }> =
   { key: "wages", label: "Wages", hint: "Man-days × daily cost" },
   { key: "expenses", label: "Expenses", hint: "Site expenses recorded by Accounts" },
   { key: "instruments", label: "Instrument charges", hint: "Usage charge on deployments" },
-  { key: "operational", label: "Operational charges", hint: "Man-days × operational cost per man-day" },
+  { key: "operational", label: "Operation cost", hint: "% of work order value (Settings), in full from the start" },
   { key: "bills", label: "Vendor bills", hint: "Entered by Accounts" },
   { key: "other", label: "Other direct costs", hint: "Hire, sub-contract…" },
-  { key: "allowances", label: "Incentives & allowances", hint: "Incentive, DA, accommodation, travel, electricity" },
-  { key: "misc", label: "Miscellaneous", hint: "% of work order value, built up with progress" },
+  { key: "da", label: "Daily allowance (DA)", hint: "Days worked away from base city × DA per day" },
+  { key: "allowances", label: "Incentives & allowances", hint: "Incentive, accommodation, travel, electricity" },
+  { key: "misc", label: "Miscellaneous", hint: "% of work order value, in full from the start" },
 ];
 
 /** Heads shown only once something has been charged to them. */
-const OPTIONAL_HEADS: CostHead[] = ["other", "bills", "allowances", "misc"];
+const OPTIONAL_HEADS: CostHead[] = ["other", "bills", "da", "allowances", "misc"];
 
 /**
  * "What are we spending money on?" – bar per cost head (one hue: magnitude)

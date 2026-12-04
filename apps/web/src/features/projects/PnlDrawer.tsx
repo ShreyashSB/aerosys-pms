@@ -17,6 +17,8 @@ export interface PnlData {
   allowancesByType?: AllowanceBreakdown;
   /** Shown next to the Miscellaneous line (one project only). */
   miscPct?: number;
+  /** Shown next to the Operation cost line (one project only). */
+  operationCostPct?: number;
   earnedValue: number;
   remainingCost: number;
   finalCost: number;
@@ -45,8 +47,9 @@ export function PnlStatement({ data, settings }: { data: PnlData; settings: AppS
     ["Wages", c.wages],
     ["Expenses", c.expenses],
     ["Instrument charges", c.instruments],
-    ["Operational charges", c.operational],
+    [data.operationCostPct !== undefined ? `Operation cost (${formatPct(data.operationCostPct, 1)} of work order)` : "Operation cost", c.operational],
   ];
+  if (c.da > 0) lines.push(["Daily allowance (DA)", c.da]);
   if (c.bills > 0) lines.push(["Vendor bills", c.bills]);
   if (c.other > 0) lines.push(["Other direct costs", c.other]);
   if (c.allowances > 0) {
@@ -54,7 +57,7 @@ export function PnlStatement({ data, settings }: { data: PnlData; settings: AppS
     if (by) for (const t of ALLOWANCE_COST_TYPES) if (by[t] > 0) lines.push([t === "incentive" ? "Incentives" : PROJECT_COST_TYPE_LABEL[t], by[t]]);
     else lines.push(["Incentives & allowances", c.allowances]);
   }
-  if (c.misc > 0) lines.push([data.miscPct !== undefined ? `Miscellaneous (${formatPct(data.miscPct, 1)} of work order × progress)` : "Miscellaneous", c.misc]);
+  if (c.misc > 0) lines.push([data.miscPct !== undefined ? `Miscellaneous (${formatPct(data.miscPct, 1)} of work order)` : "Miscellaneous", c.misc]);
   const health = profitHealth(data.finalMarginPct, settings);
 
   return (
@@ -95,7 +98,7 @@ export function PnlStatement({ data, settings }: { data: PnlData; settings: AppS
         <Info className="mt-0.5 size-3.5 shrink-0" />
         <span>
           Projected values are estimates, not actual profit.{" "}
-          {data.projectionMethod && data.projectionMethod !== "mixed" ? `Method: ${PROJECTION_LABEL[data.projectionMethod]}.` : "Each project uses its own projection (see project pages)."} Operational charges use each project's cost per man-day.
+          {data.projectionMethod && data.projectionMethod !== "mixed" ? `Method: ${PROJECTION_LABEL[data.projectionMethod]}.` : "Each project uses its own projection (see project pages)."} Operation cost is {formatPct(settings.operationCostPct, 1)} of each work order; DA is {formatINR(settings.daPerDay)} per day away from base.
         </span>
       </p>
     </div>

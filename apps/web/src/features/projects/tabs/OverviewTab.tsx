@@ -62,7 +62,7 @@ export function OverviewTab({
           onClick={() => onExplain("progress")}
         />
         {/* Allotted and consumed sit in one card each ("218 MD of 515 allotted"), and the cost heads
-            (wages, instrument and operational charges) live in "Where the money is going" below,
+            (wages, instrument charges, operation cost and DA) live in "Where the money is going" below,
             so the overview fits on one row of cards. */}
         <KpiCard
           label="Man-days consumed"

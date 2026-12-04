@@ -19,7 +19,10 @@ import { cn } from "@/lib/utils";
 import type { AppSettings, Project, ProjectCost, ProjectCostType } from "@/types/models";
 import { PnlStatement } from "../PnlDrawer";
 import type { MetricKey } from "../explainers";
-import { ALLOWANCE_COST_TYPES, PROJECT_COST_TYPE_LABEL } from "@/domain/assumptions";
+import { ALLOWANCE_COST_TYPES, PROJECT_COST_TYPE_LABEL, isRetiredCost } from "@/domain/assumptions";
+import { Badge } from "@/components/ui/badge";
+import { useAppData } from "@/hooks/useAppData";
+import { Link } from "react-router-dom";
 
 const TYPE_LABEL = PROJECT_COST_TYPE_LABEL;
 const PLACEHOLDER: Record<ProjectCostType, string> = {
@@ -51,6 +54,7 @@ export function CostsTab({
   const [open, setOpen] = useState(false);
   const [deleting, setDeleting] = useState<ProjectCost | null>(null);
   const del = useDeleteProjectCost();
+  const { employeeById } = useAppData();
 
   const budgetRows: Array<{ label: string; allotted: number; consumed: number; fmt: (n: number) => string; health: Health; key?: MetricKey }> = [
     { label: "Man-days", allotted: p.allottedManDays, consumed: p.consumedManDays, fmt: (n) => `${formatNumber(n, 1)} MD`, health: manDayHealth(p), key: "manDays" },
@@ -178,6 +182,7 @@ export function CostsTab({
                 costs: p.costs,
                 allowancesByType: p.allowancesByType,
                 miscPct: p.miscPct,
+                operationCostPct: p.operationCostPct,
                 earnedValue: p.earnedValue,
                 remainingCost: p.remainingCost,
                 finalCost: p.finalCost,
@@ -194,8 +199,54 @@ export function CostsTab({
       <Card>
         <CardHeader>
           <div>
+            <CardTitle>Daily allowance (DA) by employee</CardTitle>
+            <CardDescription>
+              Worked out from daily logs: {formatINR(p.daPerDay)} for each day someone works here while based in another city. Nothing to enter
+            </CardDescription>
+          </div>
+          <button className="shrink-0 cursor-pointer whitespace-nowrap text-xs text-primary hover:underline" onClick={() => onExplain("da")}>How it works</button>
+        </CardHeader>
+        <CardContent className="px-0">
+          {p.daUnknown?.projectCityMissing && (
+            <p className="mx-5 mb-3 rounded-md bg-warning-soft px-3 py-2 text-xs text-warning">
+              This project has no city, so DA can't be worked out yet. Pick its city with Edit project.
+            </p>
+          )}
+          {!p.daUnknown?.projectCityMissing && !!p.daUnknown?.employeeIds.length && (
+            <p className="mx-5 mb-3 rounded-md bg-warning-soft px-3 py-2 text-xs text-warning">
+              No DA counted for {p.daUnknown.employeeIds.map((id) => employeeById.get(id)?.name ?? "—").join(", ")}: their base location doesn't name a city. Fix it on the <Link to="/employees" className="underline">Employees</Link> page.
+            </p>
+          )}
+          {p.daByEmployee.length === 0 ? (
+            <p className="px-5 py-2 text-sm text-muted-foreground">No DA so far: everyone logged on this project is based in its city.</p>
+          ) : (
+            <ul className="divide-y text-sm">
+              {p.daByEmployee.map((r) => {
+                const e = employeeById.get(r.employeeId);
+                return (
+                  <li key={r.employeeId} className="flex items-center gap-3 px-5 py-2.5">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium">{e?.name ?? "—"}</p>
+                      <p className="text-xs text-muted-foreground">Based in {e?.baseLocation || "—"} · {r.days} {r.days === 1 ? "day" : "days"} × {formatINR(p.daPerDay)}</p>
+                    </div>
+                    <span className="font-medium tabular">{formatINR(r.amount)}</span>
+                  </li>
+                );
+              })}
+              <li className="flex items-center gap-3 bg-muted/30 px-5 py-2.5 font-semibold">
+                <span className="flex-1">Total DA · {p.daDays} {p.daDays === 1 ? "day" : "days"}</span>
+                <span className="tabular">{formatINR(p.costs.da)}</span>
+              </li>
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <div>
             <CardTitle>Incentives, allowances & other costs</CardTitle>
-            <CardDescription>Incentive, DA, accommodation, travel allowance, electricity bills, sub-contract and hire. Add them at any time with Add cost; each counts towards cost and profit from its date</CardDescription>
+            <CardDescription>Incentive, accommodation, travel allowance, electricity bills, sub-contract and hire. Add them at any time with Add cost; each counts towards cost and profit from its date</CardDescription>
           </div>
           {canEdit && <Button size="sm" onClick={() => setOpen(true)}><Plus /> Add cost</Button>}
         </CardHeader>
@@ -210,7 +261,8 @@ export function CostsTab({
                     <p className="truncate">{x.description || (TYPE_LABEL[x.type] ?? x.type)}</p>
                     <p className="text-xs text-muted-foreground">{TYPE_LABEL[x.type] ?? x.type} · {formatDate(x.date)}</p>
                   </div>
-                  <span className="font-medium tabular">{formatINR(x.amount)}</span>
+                  {isRetiredCost(x.type) && <Badge tone="warning" title="DA is now worked out from daily logs, so this old entry no longer adds to cost">Not counted</Badge>}
+                  <span className={cn("font-medium tabular", isRetiredCost(x.type) && "text-muted-foreground line-through")}>{formatINR(x.amount)}</span>
                   {canEdit && <Button variant="ghost" size="icon-sm" onClick={() => setDeleting(x)} aria-label="Delete cost entry"><Trash2 className="text-muted-foreground" /></Button>}
                 </li>
               ))}

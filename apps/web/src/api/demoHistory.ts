@@ -266,7 +266,7 @@ const TRACKED: Tracked[] = [
       return {
         label: "Company settings",
         projectId: null,
-        values: { companyName: s.companyName, deadlineAlertDays: s.deadlineAlertDays, hoursPerManDay: s.hoursPerManDay, projectionMethod: s.projectionMethod, targetMarginPct: s.targetMarginPct },
+        values: { companyName: s.companyName, deadlineAlertDays: s.deadlineAlertDays, hoursPerManDay: s.hoursPerManDay, projectionMethod: s.projectionMethod, targetMarginPct: s.targetMarginPct, operationCostPct: s.operationCostPct, daPerDay: s.daPerDay },
       };
     },
   },

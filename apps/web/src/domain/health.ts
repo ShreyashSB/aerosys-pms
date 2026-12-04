@@ -74,7 +74,12 @@ export function profitHealth(marginPct: number, settings: Pick<AppSettings, "tar
 /** Total cost to date vs budget consumed in step with progress. */
 export function costHealth(p: ProjectPerformance): Health {
   if (p.costs.total === 0) return neutral();
-  return ratioHealth(p.budgetUtilisation, p.progress, T.expenseRatioWarn, T.expenseRatioBad, ["Within budget", "Approaching budget", "Over Budget"]);
+  // Operation cost and miscellaneous are charged in full at the start, so compare only the rest of the cost with the
+  // rest of the budget; otherwise every new project would look over budget on day one.
+  const fixed = p.costs.operational + p.costs.misc;
+  const variableBudget = p.budget - fixed;
+  const utilisation = variableBudget > 0 ? (p.costs.total - fixed) / variableBudget : p.budgetUtilisation;
+  return ratioHealth(utilisation, p.progress, T.expenseRatioWarn, T.expenseRatioBad, ["Within budget", "Approaching budget", "Over Budget"]);
 }
 
 const RANK: Record<Tone, number> = { neutral: 0, good: 1, warn: 2, bad: 3 };

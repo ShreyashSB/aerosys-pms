@@ -71,8 +71,11 @@ export interface Project {
   workOrderDate: ISODate | null;
   /** The client's own customer, when Aerosys works through a contractor. Free text. */
   endClient: string;
-  /** Operational cost in ₹ per man-day logged on the project. Replaces the management charge. */
-  operationalCostPerManDay: number;
+  /**
+   * No longer used: operation cost is now a company-wide % of the work order (AppSettings.operationCostPct).
+   * Still sent by the server for older projects; the app ignores it.
+   */
+  operationalCostPerManDay?: number;
   /** Miscellaneous cost as a % of the work order value (5% unless changed). */
   miscPct: number;
   /** Man-days allotted in the estimate – the PPI baseline. */
@@ -224,6 +227,7 @@ export interface ProjectBill {
   createdAt: ISODateTime;
 }
 
+/** `da` only on entries made before DA was worked out automatically; they are listed but no longer counted. */
 export type ProjectCostType = "incentive" | "da" | "accommodation" | "travel" | "electricity" | "subcontract" | "hire" | "other";
 
 /**
@@ -348,6 +352,10 @@ export interface AppSettings {
   projectionMethod: ProjectionMethod;
   /** Margin below which projected profit is flagged. */
   targetMarginPct: number;
+  /** Operation cost charged to every project, as a % of its work order value, in full from the start. */
+  operationCostPct: number;
+  /** Daily allowance in ₹ for each day an employee works on a project outside their base city. */
+  daPerDay: number;
 }
 
 // ---------------------------------------------------------------- Change history

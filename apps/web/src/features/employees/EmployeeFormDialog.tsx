@@ -1,3 +1,4 @@
+import { baseCity } from "@/domain/allowance";
 import { useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -190,7 +191,13 @@ export function EmployeeFormDialog({
             <Field label="Phone" htmlFor="e-phone">
               <Input id="e-phone" value={v.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+91" />
             </Field>
-            <Field label="Base location" htmlFor="e-loc">
+            <Field
+              label="Base location"
+              htmlFor="e-loc"
+              hint={
+                baseCity(v) ? `City for DA: ${baseCity(v)}. DA is paid for days on projects in other cities` : "Include the city (e.g. Pune HO), so DA can be worked out"
+              }
+            >
               <Input id="e-loc" value={v.baseLocation} onChange={(e) => set("baseLocation", e.target.value)} />
             </Field>
           </Section>

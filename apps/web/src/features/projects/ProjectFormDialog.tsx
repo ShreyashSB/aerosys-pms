@@ -31,7 +31,6 @@ type Values = {
   workOrderNo: string;
   workOrderDate: string;
   endClient: string;
-  operationalCostPerManDay: string;
   miscPct: string;
   managerId: string;
   contractValue: string;
@@ -59,7 +58,6 @@ function toValues(p?: Project): Values {
     workOrderNo: p?.workOrderNo ?? "",
     workOrderDate: p?.workOrderDate ?? "",
     endClient: p?.endClient ?? "",
-    operationalCostPerManDay: p ? String(p.operationalCostPerManDay) : "150",
     miscPct: p ? String(p.miscPct) : "5",
     managerId: p?.managerId ?? "",
     contractValue: p ? String(p.contractValue) : "",
@@ -84,7 +82,6 @@ function validate(v: Values): Errors<Values> {
   else if (!findCity(v.country, v.state, v.city)) e.city = "Select a city from the list";
   if (!v.projectType.trim()) e.projectType = "Select a project type";
   if (v.code.trim().length > 80) e.code = "Keep the project ID under 80 characters";
-  if (v.operationalCostPerManDay !== "" && !(Number(v.operationalCostPerManDay) >= 0)) e.operationalCostPerManDay = "Enter a valid amount";
   if (!v.managerId) e.managerId = "Select a project manager";
   const cv = Number(v.contractValue);
   if (!v.contractValue || !(cv > 0)) e.contractValue = "Enter a contract value greater than 0";
@@ -103,7 +100,7 @@ function validate(v: Values): Errors<Values> {
 }
 
 export function ProjectFormDialog({ open, onOpenChange, project }: { open: boolean; onOpenChange: (o: boolean) => void; project?: Project }) {
-  const { employees, projects } = useAppData();
+  const { employees, projects, settings } = useAppData();
   const { user } = useAuth();
   const navigate = useNavigate();
   const create = useCreateProject();
@@ -143,7 +140,6 @@ export function ProjectFormDialog({ open, onOpenChange, project }: { open: boole
       workOrderNo: vals.workOrderNo.trim(),
       workOrderDate: vals.workOrderDate || null,
       endClient: vals.endClient.trim(),
-      operationalCostPerManDay: vals.operationalCostPerManDay ? Number(vals.operationalCostPerManDay) : 0,
       miscPct: vals.miscPct === "" ? 0 : Number(vals.miscPct),
       managerId: vals.managerId,
       contractValue: Number(vals.contractValue),
@@ -319,18 +315,21 @@ export function ProjectFormDialog({ open, onOpenChange, project }: { open: boole
             <Input id="p-ax" type="number" min={0} step={1000} value={v.allottedExpenses} onChange={(e) => set("allottedExpenses", e.target.value)} aria-invalid={!!errors.allottedExpenses} />
           </Field>
           <Field
-            label="Operational cost per man-day (₹)"
+            label="Operation cost (% of work order)"
             htmlFor="p-op"
-            error={errors.operationalCostPerManDay}
-            hint={`Charged for each man-day logged on the project${Number(v.operationalCostPerManDay) > 0 ? ` · ${formatINR(Number(v.operationalCostPerManDay))} / man-day` : ""}`}
+            hint={
+              cv > 0
+                ? `${formatINR(Math.round((cv * settings.operationCostPct) / 100))} charged in full from the start · set for all projects in Settings`
+                : "Same for all projects · Management sets it in Settings"
+            }
           >
-            <Input id="p-op" type="number" min={0} step={10} value={v.operationalCostPerManDay} onChange={(e) => set("operationalCostPerManDay", e.target.value)} aria-invalid={!!errors.operationalCostPerManDay} />
+            <Input id="p-op" value={`${settings.operationCostPct}%`} readOnly disabled />
           </Field>
           <Field
             label="Miscellaneous (% of work order)"
             htmlFor="p-misc"
             error={errors.miscPct}
-            hint={cv > 0 && Number(v.miscPct) > 0 ? `${formatINR(Math.round((cv * Number(v.miscPct)) / 100))} over the project, charged as work progresses` : "5% unless changed"}
+            hint={cv > 0 && Number(v.miscPct) > 0 ? `${formatINR(Math.round((cv * Number(v.miscPct)) / 100))} charged in full from the start` : "5% unless changed"}
           >
             <Input id="p-misc" type="number" min={0} max={100} step={0.5} value={v.miscPct} onChange={(e) => set("miscPct", e.target.value)} aria-invalid={!!errors.miscPct} />
           </Field>

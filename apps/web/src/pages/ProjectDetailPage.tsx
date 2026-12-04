@@ -280,6 +280,7 @@ export function ProjectDetailPage() {
                 costs: p.costs,
                 allowancesByType: p.allowancesByType,
                 miscPct: p.miscPct,
+                operationCostPct: p.operationCostPct,
                 earnedValue: p.earnedValue,
                 remainingCost: p.remainingCost,
                 finalCost: p.finalCost,

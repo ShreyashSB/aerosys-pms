@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { isoDate } from '../common/dates.js';
 
-export const PROJECT_COST_TYPES = ['incentive', 'da', 'accommodation', 'travel', 'electricity', 'subcontract', 'hire', 'other'] as const;
+/** Types that can be added. `da` is no longer one: DA is worked out from daily logs (older `da` rows stay but don't count). */
+export const PROJECT_COST_TYPES = ['incentive', 'accommodation', 'travel', 'electricity', 'subcontract', 'hire', 'other'] as const;
 
 /** Body for POST /api/projects/:projectId/costs. */
 export const ProjectCostInputSchema = z.object({

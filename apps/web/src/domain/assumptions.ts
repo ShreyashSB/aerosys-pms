@@ -109,13 +109,20 @@ export function expectedProgress(elapsedDays: number, totalDays: number) {
  */
 export const WAGE_RATE_MODE = "current-daily-cost" as const;
 
+/** Operation cost is 20% of the work order value unless Management changes it in Settings. */
+export const DEFAULT_OPERATION_COST_PCT = 20;
+
 /**
- * Operational charges = man-days consumed × the project's operational cost per man-day,
- * as in Aerosys's costing sheet (120 man-days × ₹150 = ₹18,000).
+ * Operation cost = work order value × operation cost % (Settings, same for every project).
+ * Charged in full from the project's start, whatever its progress (Shreyash, 2026-12-04).
+ * (It replaced the earlier ₹ per man-day rate set on each project.)
  */
-export function operationalCost(manDays: number, perManDay: number) {
-  return manDays * perManDay;
+export function operationCost(contractValue: number, operationCostPct: number) {
+  return contractValue * (Math.max(0, operationCostPct) / 100);
 }
+
+/** Daily allowance per day away from base, in ₹, unless Management changes it in Settings. See allowance.ts. */
+export const DEFAULT_DA_PER_DAY = 350;
 
 /**
  * Instrument per-day value = asset value ÷ days from purchase to end of life
@@ -133,13 +140,14 @@ export function instrumentCharge(perDayValue: number, days: number) {
 /**
  * Cost types entered on a project's Costs tab that count as "Incentives & allowances".
  * Incentives are a cost to the company, like the allowances, so they reduce profit.
+ * DA is not one of them any more: it is worked out from daily logs (allowance.ts) and has its own cost head.
  */
-export const ALLOWANCE_COST_TYPES = ["incentive", "da", "accommodation", "travel", "electricity"] as const;
+export const ALLOWANCE_COST_TYPES = ["incentive", "accommodation", "travel", "electricity"] as const;
 export type AllowanceCostType = (typeof ALLOWANCE_COST_TYPES)[number];
 
 export const PROJECT_COST_TYPE_LABEL: Record<ProjectCostType, string> = {
   incentive: "Incentive",
-  da: "DA",
+  da: "DA (old manual entry)",
   accommodation: "Accommodation",
   travel: "Travel allowance",
   electricity: "Electricity bill",
@@ -148,18 +156,20 @@ export const PROJECT_COST_TYPE_LABEL: Record<ProjectCostType, string> = {
   other: "Other",
 };
 
+/** Manual DA entries made before DA was automatic. They are kept and listed, but not counted, so DA isn't counted twice. */
+export const isRetiredCost = (type: ProjectCostType) => type === "da";
+
 export const isAllowanceCost = (type: ProjectCostType): type is AllowanceCostType => (ALLOWANCE_COST_TYPES as readonly string[]).includes(type);
 
 /** Miscellaneous cost defaults to 5% of the work order value; each project can change its %. */
 export const DEFAULT_MISC_PCT = 5;
 
 /**
- * Miscellaneous cost to date = work order value × misc % × progress.
- * It builds up as work is done, so the projected final cost carries the full % of the work order;
- * a completed project carries the full % whatever its BOQ progress.
+ * Miscellaneous cost = work order value × misc %.
+ * Charged in full from the project's start, whatever its progress (Shreyash, 2026-12-04).
  */
-export function miscCost(contractValue: number, miscPct: number, progress: number, completed: boolean) {
-  return contractValue * (Math.max(0, miscPct) / 100) * (completed ? 1 : Math.min(1, Math.max(0, progress)));
+export function miscCost(contractValue: number, miscPct: number) {
+  return contractValue * (Math.max(0, miscPct) / 100);
 }
 
 // ---------------------------------------------------------------- projection
@@ -178,6 +188,23 @@ export const PROJECTION_LABEL: Record<ProjectionMethod | "actual", string> = {
  *  performance: Final = Cost to Date ÷ Progress
  *  budget:      Final = Cost to Date + Budget × (1 − Progress)
  */
+/**
+ * Projected final cost when some cost is fixed up front (operation cost and miscellaneous, charged in full from the start).
+ * The fixed part is not extrapolated: only the rest of the cost, and the rest of the budget, are projected.
+ */
+export function projectFinalCostWithFixed(opts: {
+  costToDate: number;
+  fixedCost: number;
+  progress: number;
+  budget: number;
+  completed: boolean;
+  method: ProjectionMethod;
+}): { finalCost: number; methodUsed: ProjectionMethod | "actual" } {
+  const { fixedCost, costToDate, budget, ...rest } = opts;
+  const r = projectFinalCost({ ...rest, costToDate: costToDate - fixedCost, budget: Math.max(0, budget - fixedCost) });
+  return { finalCost: r.finalCost + fixedCost, methodUsed: r.methodUsed };
+}
+
 export function projectFinalCost(opts: {
   costToDate: number;
   progress: number;
@@ -227,4 +254,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   hoursPerManDay: 8,
   projectionMethod: "performance",
   targetMarginPct: 20,
+  operationCostPct: DEFAULT_OPERATION_COST_PCT,
+  daPerDay: DEFAULT_DA_PER_DAY,
 };

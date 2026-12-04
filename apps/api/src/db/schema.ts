@@ -96,7 +96,7 @@ export const projects = pgTable(
     estimatedCost: amount('estimated_cost').notNull(),
     allottedManDays: amount('allotted_man_days').notNull(),
     allottedExpenses: amount('allotted_expenses').notNull().default(0),
-    /** ₹ per man-day logged on the project. */
+    /** No longer used: operation cost is now a company-wide % of the work order (settings.operation_cost_pct). Kept so older values aren't lost. */
     operationalCostPerManDay: amount('operational_cost_per_man_day').notNull().default(150),
     /** Miscellaneous cost as a % of the work order value; 5% unless changed on the project. */
     miscPct: numeric('misc_pct', { precision: 5, scale: 2, mode: 'number' }).notNull().default(5),
@@ -216,6 +216,10 @@ export const settings = pgTable(
     /** performance or budget. */
     projectionMethod: text('projection_method').notNull().default('performance'),
     targetMarginPct: numeric('target_margin_pct', { precision: 5, scale: 2, mode: 'number' }).notNull().default(20),
+    /** Operation cost charged to every project, as a % of its work order value (built up with progress). */
+    operationCostPct: numeric('operation_cost_pct', { precision: 5, scale: 2, mode: 'number' }).notNull().default(20),
+    /** Daily allowance in ₹ for each day an employee works on a project outside their base location. */
+    daPerDay: amount('da_per_day').notNull().default(350),
     ...timestamps,
   },
   (t) => [check('settings_single_row', sql`${t.id} = 1`)],
@@ -295,7 +299,10 @@ export const projectCosts = pgTable(
   {
     id: uuid('id').primaryKey().defaultRandom(),
     projectId: uuid('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
-    /** incentive, da, accommodation, travel, electricity, subcontract, hire or other. */
+    /**
+     * incentive, accommodation, travel, electricity, subcontract, hire or other.
+     * Older rows may say `da`: DA is now worked out from daily logs, so those rows are kept but no longer counted.
+     */
     type: text('type').notNull(),
     description: text('description').notNull().default(''),
     amount: amount('amount').notNull(),

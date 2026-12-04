@@ -7,6 +7,8 @@ export const SettingsInputSchema = z.object({
   hoursPerManDay: z.number().min(1).max(24),
   projectionMethod: z.enum(['performance', 'budget']),
   targetMarginPct: z.number().min(0).max(100),
+  operationCostPct: z.number().min(0).max(100),
+  daPerDay: z.number().min(0).max(100000),
 });
 
 export type SettingsInput = z.infer<typeof SettingsInputSchema>;

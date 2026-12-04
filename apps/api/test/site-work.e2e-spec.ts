@@ -61,8 +61,13 @@ describe('Site work (e2e)', () => {
 
   it('reads and updates settings', async () => {
     const s = await api().get('/api/settings').expect(200);
-    expect(s.body).toMatchObject({ hoursPerManDay: 8, projectionMethod: 'performance' });
+    expect(s.body).toMatchObject({ hoursPerManDay: 8, projectionMethod: 'performance', operationCostPct: 20, daPerDay: 350 });
     await api().put('/api/settings').send({ ...s.body, targetMarginPct: 101 }).expect(400);
+    await api().put('/api/settings').send({ ...s.body, operationCostPct: 101 }).expect(400);
+    await api().put('/api/settings').send({ ...s.body, daPerDay: -1 }).expect(400);
+    const changed = await api().put('/api/settings').send({ ...s.body, operationCostPct: 18, daPerDay: 400 }).expect(200);
+    expect(changed.body).toMatchObject({ operationCostPct: 18, daPerDay: 400 });
+    await api().put('/api/settings').send(s.body).expect(200);
   });
 
   it('assigns an engineer once, and releases them', async () => {

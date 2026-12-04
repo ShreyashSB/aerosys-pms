@@ -13,7 +13,8 @@ import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/input";
-import { PROJECTION_LABEL } from "@/domain/assumptions";
+import { DEFAULT_DA_PER_DAY, DEFAULT_OPERATION_COST_PCT, PROJECTION_LABEL } from "@/domain/assumptions";
+import { formatINR } from "@/lib/format";
 import { Skeleton } from "@/components/ui/misc";
 import { AppearanceCard } from "@/features/settings/AppearanceCard";
 import type { AppSettings, ProjectionMethod, Role } from "@/types/models";
@@ -38,6 +39,8 @@ export function SettingsPage() {
         projectionMethod: settings.projectionMethod,
         targetMarginPct: String(settings.targetMarginPct),
         deadlineAlertDays: String(settings.deadlineAlertDays),
+        operationCostPct: String(settings.operationCostPct ?? DEFAULT_OPERATION_COST_PCT),
+        daPerDay: String(settings.daPerDay ?? DEFAULT_DA_PER_DAY),
       });
   }, [settings]);
 
@@ -52,6 +55,8 @@ export function SettingsPage() {
         hoursPerManDay: range(form.hoursPerManDay, 1, 24),
         targetMarginPct: range(form.targetMarginPct, 0, 100),
         deadlineAlertDays: range(form.deadlineAlertDays, 1, 90),
+        operationCostPct: range(form.operationCostPct, 0, 100),
+        daPerDay: range(form.daPerDay, 0, 100000),
       }
     : {};
   const invalid = Object.values(errs).some(Boolean);
@@ -117,11 +122,32 @@ export function SettingsPage() {
                       projectionMethod: form.projectionMethod,
                       targetMarginPct: Number(form.targetMarginPct),
                       deadlineAlertDays: Number(form.deadlineAlertDays),
+                      operationCostPct: Number(form.operationCostPct),
+                      daPerDay: Number(form.daPerDay),
                     },
                     { onSuccess: () => toast.success("Settings saved", { description: "All project performance figures recalculated." }) },
                   );
                 }}
               >
+                <div className="grid gap-4 rounded-md border p-3 sm:col-span-2 sm:grid-cols-2 lg:col-span-3">
+                  <p className="text-sm font-medium sm:col-span-2">Project costs <span className="font-normal text-muted-foreground">· the same for every project</span></p>
+                  <Field
+                    label="Operation cost (% of work order)"
+                    htmlFor="s-op"
+                    error={errs.operationCostPct}
+                    hint={`Charged in full from each project's start${Number(form.operationCostPct) >= 0 && form.operationCostPct !== "" ? ` · ₹1,00,000 work order → ${formatINR(1000 * Number(form.operationCostPct))}` : ""}`}
+                  >
+                    <Input id="s-op" type="number" min={0} max={100} step={0.5} value={form.operationCostPct} disabled={!editable} onChange={(e) => setF("operationCostPct", e.target.value)} />
+                  </Field>
+                  <Field
+                    label="Daily allowance (₹ per day)"
+                    htmlFor="s-da"
+                    error={errs.daPerDay}
+                    hint="Each day someone works on a project in a city other than their base location"
+                  >
+                    <Input id="s-da" type="number" min={0} step={10} value={form.daPerDay} disabled={!editable} onChange={(e) => setF("daPerDay", e.target.value)} />
+                  </Field>
+                </div>
                 <Field label="Company name" htmlFor="s-name" error={errs.companyName}>
                   <Input id="s-name" value={form.companyName} disabled={!editable} onChange={(e) => setF("companyName", e.target.value)} />
                 </Field>
@@ -147,9 +173,10 @@ export function SettingsPage() {
                     <li>Progress = executed BOQ value ÷ total BOQ value; earned value = work order value × progress</li>
                     <li>Running PPI = earned value ÷ consumed man-days</li>
                     <li>Wages = consumed man-days × each person's daily cost; idle man-days = Σ idle person-days</li>
-                    <li>Operational charges = Man-days consumed × the project's operational cost per man-day</li>
-                    <li>Cost to date = Wages + Expenses + Instrument + Operational + Incentives &amp; allowances + Miscellaneous (+ vendor bills, other direct costs)</li>
-                    <li>Miscellaneous = work order value × the project's misc % (5% by default) × progress</li>
+                    <li>Operation cost = work order value × operation cost % (above), in full from the project's start</li>
+                    <li>DA = days each person worked on a project outside their base city × DA per day (from daily logs; base location on the employee, city on the project)</li>
+                    <li>Cost to date = Wages + Expenses + Instrument + Operation cost + DA + Incentives &amp; allowances + Miscellaneous (+ vendor bills, other direct costs)</li>
+                    <li>Miscellaneous = work order value × the project's misc % (5% by default), in full from the project's start</li>
                   </ul>
                 </div>
                 {editable && (

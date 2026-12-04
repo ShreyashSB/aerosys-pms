@@ -127,6 +127,13 @@
       "when": 1795969557541,
       "tag": "0017_instrument_calibration_renewal_date",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796402852426,
+      "tag": "0018_operation_cost_pct_and_da",
+      "breakpoints": true
     }
   ]
 }
