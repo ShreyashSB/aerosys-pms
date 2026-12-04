@@ -300,7 +300,7 @@ export function ReportsPage() {
           <DataTable rows={daRows} columns={daCols} rowKey={(r) => `${r.month}|${r.employeeId}`} loading={data.isLoading} pageSize={20} initialSort={{ key: "m", dir: "desc" }} empty="No DA in these months." />
           <p className="mt-2 text-xs text-muted-foreground">
             From daily logs: one DA for each day a person worked on a project in a city other than their base location.
-            {daMissingBase.length > 0 && <> No DA is counted for {daMissingBase.join(", ")} because their base location doesn't name a city.</>}
+            {daMissingBase.length > 0 && <> No DA is counted for {daMissingBase.join(", ")} because their base location has no city. Pick one on the Employees page.</>}
           </p>
         </TabsContent>
       </Tabs>

@@ -70,4 +70,35 @@ describe('API (e2e)', () => {
     expect(auto.body.code).toMatch(/\d+$/);
     expect(auto.body.status).toBe('active');
   });
+
+  it('saves a picked base city in its one agreed spelling, and confirms one on its own', async () => {
+    const tag = Date.now().toString(36);
+    const base = { name: 'E2E Base', department: 'Engineering', designation: 'Site Engineer', dailyCost: 2500, joiningDate: '2026-01-01' };
+    const where = { baseCountry: 'India', baseState: 'Maharashtra' };
+
+    // Another name for a listed city becomes the listed name.
+    const listed = await api()
+      .post('/api/employees')
+      .send({ ...base, ...where, baseCity: 'bombay', email: `d.${tag}@test.aerosyshvac.in` })
+      .expect(201);
+    expect(listed.body).toMatchObject({ baseCity: 'Mumbai', baseLocation: 'Mumbai' });
+
+    // A town added from the dropdown is reused with the first spelling.
+    const town = `Talegaon ${tag}`;
+    await api().post('/api/employees').send({ ...base, ...where, baseCity: town, email: `e.${tag}@test.aerosyshvac.in` }).expect(201);
+    const again = await api()
+      .post('/api/employees')
+      .send({ ...base, ...where, baseCity: `  ${town.toUpperCase()} `, email: `f.${tag}@test.aerosyshvac.in` })
+      .expect(201);
+    expect(again.body.baseCity).toBe(town);
+
+    // A state that isn't in the country is refused.
+    await api().post('/api/employees').send({ ...base, baseCountry: 'India', baseState: 'Atlantis', baseCity: 'Pune', email: `g.${tag}@test.aerosyshvac.in` }).expect(400);
+
+    // An older employee with free text only keeps it until a city is confirmed.
+    const old = await api().post('/api/employees').send({ ...base, baseLocation: 'Pune HO', email: `h.${tag}@test.aerosyshvac.in` }).expect(201);
+    expect(old.body).toMatchObject({ baseCity: null, baseLocation: 'Pune HO' });
+    const fixed = await api().patch(`/api/employees/${old.body.id}/base-location`).send({ ...where, baseCity: 'Pune' }).expect(200);
+    expect(fixed.body).toMatchObject({ baseCountry: 'India', baseState: 'Maharashtra', baseCity: 'Pune', baseLocation: 'Pune' });
+  });
 });

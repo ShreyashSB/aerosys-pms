@@ -16,6 +16,8 @@ import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/input";
 import { Avatar } from "@/components/ui/misc";
 import { EmployeeFormDialog } from "@/features/employees/EmployeeFormDialog";
+import { BaseCityCheck } from "@/features/employees/BaseCityCheck";
+import { baseLabel } from "@/domain/baseLocation";
 import { downloadCsv, toCsv } from "@/lib/csv";
 import { formatDate, formatINR } from "@/lib/format";
 import { todayISO } from "@/lib/dates";
@@ -70,6 +72,7 @@ export function EmployeesPage() {
     { key: "code", header: "Employee ID", sortValue: (e) => e.code, cell: (e) => <span className="text-muted-foreground">{e.code}</span>, className: "hidden 2xl:table-cell" },
     { key: "dept", header: "Department", sortValue: (e) => e.department, cell: (e) => e.department, hideOnMobile: true },
     { key: "desig", header: "Designation", sortValue: (e) => e.designation, cell: (e) => e.designation },
+    { key: "base", header: "Base city", hideOnMobile: true, sortValue: (e) => baseLabel(e), cell: (e) => e.baseCity ? <span className="whitespace-nowrap">{e.baseCity}</span> : <span className="text-xs text-warning" title="Typed in by hand, not yet confirmed">{e.baseLocation || "—"}?</span> },
     ...(showRates ? [{ key: "rate", header: "Daily cost", align: "right" as const, sortValue: (e: Employee) => e.dailyCost, cell: (e: Employee) => <span className="tabular whitespace-nowrap">{formatINR(e.dailyCost)}<span className="text-xs text-muted-foreground"> /day</span></span> }] : []),
     { key: "join", header: "Joining date", sortValue: (e) => e.joiningDate, cell: (e) => <span className="whitespace-nowrap">{formatDate(e.joiningDate)}</span>, className: "hidden 2xl:table-cell" },
     { key: "access", header: "System access", hideOnMobile: true, cell: (e) => { const r = roleOf(e.id); return r ? <Badge tone="info">{ROLE_LABELS[r]}</Badge> : <span className="text-xs text-muted-foreground">—</span>; } },
@@ -94,6 +97,8 @@ export function EmployeesPage() {
       { header: "Name", value: (e) => e.name },
       { header: "Department", value: (e) => e.department },
       { header: "Designation", value: (e) => e.designation },
+      { header: "Base city", value: (e) => e.baseCity ?? "" },
+      { header: "Base state", value: (e) => e.baseState ?? "" },
       ...(showRates ? [{ header: "Daily cost (INR/day)", value: (e: Employee) => e.dailyCost }] : []),
       { header: "Joining date", value: (e) => e.joiningDate },
       { header: "Status", value: (e) => EMPLOYEE_STATUS[e.status].label },
@@ -129,6 +134,7 @@ export function EmployeesPage() {
           />
         )}
       </div>
+      {canManage && !loading && <BaseCityCheck employees={data.employees} onPick={(e) => { setEditing(e); setOpen(true); }} />}
       <FilterBar onReset={filters.reset} showReset={filters.active} total={loading ? undefined : data.employees.length}>
         <SearchInput value={f.q} onChange={(v) => filters.set("q", v)} placeholder="Search name, ID, email…" />
         <Select value={f.department} onChange={(e) => filters.set("department", e.target.value)} className="w-auto" aria-label="Filter by department">

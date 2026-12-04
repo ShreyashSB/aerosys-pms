@@ -101,7 +101,7 @@ export const AUDIT_ENTITIES = {
         joiningDate: e.joiningDate,
         status: e.status,
         isSiteEngineer: e.isSiteEngineer,
-        baseLocation: e.baseLocation,
+        baseLocation: e.baseCity ? [e.baseCity, e.baseState, e.baseCountry].filter(Boolean).join(', ') : e.baseLocation,
       },
     };
   },

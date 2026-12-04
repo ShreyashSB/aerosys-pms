@@ -17,7 +17,20 @@ export const EmployeeInputSchema = z.object({
   joiningDate: isoDate,
   status: z.enum(EMPLOYEE_STATUSES).default('active'),
   isSiteEngineer: z.boolean().default(false),
+  /** Old free-text base location; replaced by the city when one is picked. */
   baseLocation: z.string().trim().max(80).default(''),
+  /** Picked from the built-in list; the city may also be a new town added from the dropdown. Null on older employees. */
+  baseCountry: z.string().trim().max(60).nullish(),
+  baseState: z.string().trim().max(80).nullish(),
+  baseCity: z.string().trim().max(60).nullish(),
 });
 
 export type EmployeeInput = z.infer<typeof EmployeeInputSchema>;
+
+/** Body for PATCH /api/employees/:id/base-location, e.g. confirming a suggested city. */
+export const BaseLocationSchema = z.object({
+  baseCountry: z.string().trim().min(1).max(60),
+  baseState: z.string().trim().min(1).max(80),
+  baseCity: z.string().trim().min(1, 'Pick a city').max(60),
+});
+export type BaseLocationInput = z.infer<typeof BaseLocationSchema>;

@@ -1,9 +1,9 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common';
 import { Allow, User, type CurrentUser } from '../auth/current-user.js';
 import { ReadScopeService } from '../auth/read-scope.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import type { Employee } from '../db/schema.js';
-import { EmployeeInputSchema, type EmployeeInput } from './employees.dto.js';
+import { BaseLocationSchema, EmployeeInputSchema, type BaseLocationInput, type EmployeeInput } from './employees.dto.js';
 import { EmployeesService } from './employees.service.js';
 import { Audit } from '../audit/audit.js';
 
@@ -45,6 +45,17 @@ export class EmployeesController {
     @Body(new ZodValidationPipe(EmployeeInputSchema)) body: EmployeeInput,
   ): Promise<Employee> {
     return this.employees.update(id, body);
+  }
+
+  /** PATCH /api/employees/:id/base-location — just the base city, e.g. confirming the one suggested from older text. */
+  @Allow('employee.manage')
+  @Audit('employee', { param: 'id' })
+  @Patch(':id/base-location')
+  setBaseLocation(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(BaseLocationSchema)) body: BaseLocationInput,
+  ): Promise<Employee> {
+    return this.employees.setBaseLocation(id, body);
   }
 }
 

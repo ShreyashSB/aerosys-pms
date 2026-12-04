@@ -59,6 +59,15 @@ export const employees = pgTable('employees', {
   /** active, on_leave or inactive. */
   status: text('status').notNull().default('active'),
   isSiteEngineer: boolean('is_site_engineer').notNull().default(false),
+  /**
+   * Where the employee is based, picked from the same Country / State / City list as projects (src/projects/places.ts)
+   * so DA compares like with like. `baseCity` can also be a town that isn't in the built-in list, added from the
+   * dropdown; it is then offered to everyone else in that state. Empty on older employees until someone confirms it.
+   */
+  baseCountry: text('base_country'),
+  baseState: text('base_state'),
+  baseCity: text('base_city'),
+  /** The old free-text base location. Kept for older employees until their city is picked; set to the city on save. */
   baseLocation: text('base_location').notNull().default(''),
   ...timestamps,
 });

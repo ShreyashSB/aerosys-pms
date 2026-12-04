@@ -7,7 +7,8 @@
  *
  * Places are compared at city level, using the built-in city list in places.ts:
  *   - project: its City field, or else a city recognised in its Site / area text (older projects);
- *   - employee: a city recognised in their Base location text ("Pune HO" → Pune, "Mumbai Office" → Mumbai).
+ *   - employee: the City picked for their base location, or for an older employee not yet updated, a city recognised
+ *     in their old Base location text ("Pune HO" → Pune, "Mumbai Office" → Mumbai).
  * When either side can't be matched to a listed city, no DA is counted for that day, and the day is reported as
  * "unknown" so someone can fill in the missing city instead of DA being guessed.
  *
@@ -24,9 +25,9 @@ export interface DaDay {
   date: string;
 }
 
-/** An employee's base city, or null when their base location doesn't name a listed city. */
-export function baseCity(e: Pick<Employee, "baseLocation">): string | null {
-  return suggestCity(e.baseLocation)?.city ?? null;
+/** An employee's base city, or null when none is picked and their old base location text doesn't name a listed city. */
+export function baseCity(e: Pick<Employee, "baseCity" | "baseLocation">): string | null {
+  return e.baseCity || suggestCity(e.baseLocation)?.city || null;
 }
 
 /** A project's city, or null when neither its City nor its Site / area names a listed city. */

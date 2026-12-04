@@ -160,7 +160,7 @@ export function explainDa(p: ProjectPerformance, employeeById: Map<string, Emplo
   ];
   if (p.daUnknown?.projectCityMissing) notes.push("This project has no recognisable city, so no DA is counted yet. Pick its city on Edit project.");
   else if (p.daUnknown?.employeeIds.length)
-    notes.push(`No DA counted for ${p.daUnknown.employeeIds.map((id) => employeeById.get(id)?.name ?? "—").join(", ")}: their base location doesn't name a city.`);
+    notes.push(`No DA counted for ${p.daUnknown.employeeIds.map((id) => employeeById.get(id)?.name ?? "—").join(", ")}: their base location has no city. Pick one on the Employees page.`);
   return { title: "Daily allowance (DA)", subtitle: "Days away from base city × DA per day", steps, notes };
 }
 

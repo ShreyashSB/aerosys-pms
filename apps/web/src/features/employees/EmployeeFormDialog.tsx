@@ -1,4 +1,3 @@
-import { baseCity } from "@/domain/allowance";
 import { useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -14,6 +13,9 @@ import { todayISO } from "@/lib/dates";
 import { formatINR } from "@/lib/format";
 import { USE_API } from "@/api/http";
 import { MIN_PASSWORD } from "@/features/auth/ChangePasswordForm";
+import { CreatableSelect } from "@/components/common/CreatableSelect";
+import { COUNTRIES, DEFAULT_COUNTRY, findCountry, findState } from "@/domain/places";
+import { addedCities, baseSuggestion, canonicalCity } from "@/domain/baseLocation";
 import type { Department, Employee, EmployeeStatus, Role } from "@/types/models";
 
 const DEPARTMENTS: Department[] = ["Management", "Projects", "Engineering", "Service", "Accounts", "Admin"];
@@ -31,9 +33,9 @@ const DEPARTMENT_DEFAULTS: Record<Department, { appRole: Role | ""; isSiteEngine
   Admin: { appRole: "", isSiteEngineer: false },
 };
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, children, className = "sm:grid-cols-2" }: { title: string; children: ReactNode; className?: string }) {
   return (
-    <fieldset className="col-span-full grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <fieldset className={`col-span-full grid grid-cols-1 gap-4 ${className}`}>
       <legend className="mb-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{title}</legend>
       {children}
     </fieldset>
@@ -51,7 +53,9 @@ type Values = {
   joiningDate: string;
   status: EmployeeStatus;
   isSiteEngineer: boolean;
-  baseLocation: string;
+  baseCountry: string;
+  baseState: string;
+  baseCity: string;
   appRole: Role | "";
   /** Live database only: starting password for a new login, or a new one to reset it to. */
   password: string;
@@ -85,6 +89,9 @@ const validate = (v: Values, hasLogin: boolean, others: Employee[]): Errors<Valu
   if (!v.designation.trim()) e.designation = "Designation is required";
   if (v.dailyCost === "" || !(Number(v.dailyCost) >= 0)) e.dailyCost = "Enter the daily cost rate";
   if (!v.joiningDate) e.joiningDate = "Joining date is required";
+  if (!findCountry(v.baseCountry)) e.baseCountry = "Select a country";
+  if (!v.baseState) e.baseState = "Select a state";
+  if (!v.baseCity.trim()) e.baseCity = "Select the city they're based in, so DA is worked out right";
   return e;
 };
 
@@ -103,7 +110,10 @@ export function EmployeeFormDialog({
   const { data: allEmployees } = useEmployees();
   const create = useCreateEmployee();
   const update = useUpdateEmployee();
-  const toValues = (e?: Employee): Values => ({
+  const toValues = (e?: Employee): Values => {
+    // An older employee has only free text ("Pune HO"); suggest the city it names, for someone to check.
+    const guess = e ? baseSuggestion(e) : null;
+    return {
     code: e?.code ?? nextEmployeeCode(allEmployees ?? []),
     name: e?.name ?? "",
     email: e?.email ?? "",
@@ -114,11 +124,14 @@ export function EmployeeFormDialog({
     joiningDate: e?.joiningDate ?? todayISO(),
     status: e?.status ?? "active",
     isSiteEngineer: e?.isSiteEngineer ?? DEPARTMENT_DEFAULTS.Engineering.isSiteEngineer,
-    baseLocation: e?.baseLocation ?? "Pune",
+    baseCountry: e?.baseCountry ?? guess?.country ?? DEFAULT_COUNTRY,
+    baseState: e?.baseState ?? guess?.state ?? (e ? "" : "Maharashtra"),
+    baseCity: e?.baseCity ?? guess?.city ?? (e ? "" : "Pune"),
     appRole: e ? (users.find((u) => u.employeeId === e.id)?.role ?? "") : DEPARTMENT_DEFAULTS.Engineering.appRole,
     password: "",
     ...(!e ? defaults : {}),
-  });
+    };
+  };
   const hasLogin = !!employee && users.some((u) => u.employeeId === employee.id);
   const others = useMemo(() => (allEmployees ?? []).filter((o) => o.id !== employee?.id), [allEmployees, employee?.id]);
   const form = useForm<Values>(toValues(employee), useCallback((v: Values) => validate(v, hasLogin, others), [hasLogin, others]));
@@ -153,6 +166,8 @@ export function EmployeeFormDialog({
       dailyCost: Number(vals.dailyCost),
       appRole: vals.appRole || null,
       password: vals.password || undefined,
+      baseCity: canonicalCity(vals.baseCountry, vals.baseState, vals.baseCity, others),
+      baseLocation: canonicalCity(vals.baseCountry, vals.baseState, vals.baseCity, others),
     };
     const done = (msg: string) => () => {
       toast.success(msg, { description: input.name });
@@ -163,6 +178,15 @@ export function EmployeeFormDialog({
   });
 
   const pending = create.isPending || update.isPending;
+  const guess = employee ? baseSuggestion(employee) : null;
+  const baseHint =
+    employee && !employee.baseCity && employee.baseLocation && v.baseCity === guess?.city
+      ? `Suggested from “${employee.baseLocation}”. Check it before saving.`
+      : employee && !employee.baseCity && employee.baseLocation && !guess
+        ? `Was typed as “${employee.baseLocation}”. Pick the city it means.`
+        : v.baseCity
+          ? `DA is paid for each day they work on a project outside ${v.baseCity}.`
+          : "DA is paid for each day they work on a project outside this city.";
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -191,15 +215,63 @@ export function EmployeeFormDialog({
             <Field label="Phone" htmlFor="e-phone">
               <Input id="e-phone" value={v.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+91" />
             </Field>
-            <Field
-              label="Base location"
-              htmlFor="e-loc"
-              hint={
-                baseCity(v) ? `City for DA: ${baseCity(v)}. DA is paid for days on projects in other cities` : "Include the city (e.g. Pune HO), so DA can be worked out"
-              }
-            >
-              <Input id="e-loc" value={v.baseLocation} onChange={(e) => set("baseLocation", e.target.value)} />
+          </Section>
+
+          <Section title="Base location" className="sm:grid-cols-3">
+            <Field label="Country" htmlFor="e-country" required error={errors.baseCountry}>
+              <Select
+                id="e-country"
+                value={v.baseCountry}
+                onChange={(e) => {
+                  set("baseCountry", e.target.value);
+                  set("baseState", "");
+                  set("baseCity", "");
+                }}
+                aria-invalid={!!errors.baseCountry}
+              >
+                {COUNTRIES.map((c) => (
+                  <option key={c.name}>{c.name}</option>
+                ))}
+              </Select>
             </Field>
+            <Field label="State" htmlFor="e-state" required error={errors.baseState}>
+              <Select
+                id="e-state"
+                value={v.baseState}
+                onChange={(e) => {
+                  set("baseState", e.target.value);
+                  set("baseCity", "");
+                }}
+                aria-invalid={!!errors.baseState}
+              >
+                <option value="">Select state…</option>
+                {(findCountry(v.baseCountry)?.states ?? []).map((s) => (
+                  <option key={s.name}>{s.name}</option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="City" htmlFor="e-city" required error={errors.baseCity}>
+              {v.baseState ? (
+                <CreatableSelect
+                  id="e-city"
+                  value={v.baseCity}
+                  onChange={(x) => set("baseCity", canonicalCity(v.baseCountry, v.baseState, x, others))}
+                  options={[
+                    ...(findState(v.baseCountry, v.baseState)?.cities.map((c) => c.name) ?? []),
+                    ...addedCities(others, v.baseCountry, v.baseState),
+                  ].sort((a, b) => a.localeCompare(b))}
+                  placeholder="Select city…"
+                  addLabel="Add a town not in the list…"
+                  newPlaceholder="Town name, e.g. Talegaon"
+                  invalid={!!errors.baseCity}
+                />
+              ) : (
+                <Select id="e-city" disabled value="">
+                  <option value="">Select a state first</option>
+                </Select>
+              )}
+            </Field>
+            <p className="col-span-full -mt-2 text-xs text-muted-foreground">{baseHint}</p>
           </Section>
 
           <Section title="Job">

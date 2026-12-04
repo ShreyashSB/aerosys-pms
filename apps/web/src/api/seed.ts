@@ -34,6 +34,7 @@ import type {
 } from "@/types/models";
 import { addDays, daysBetween, parseISODate, todayISO } from "@/lib/dates";
 import { DEFAULT_SETTINGS } from "@/domain/assumptions";
+import { suggestCity } from "@/domain/places";
 import { DEFAULT_PROJECT_TYPES } from "@/types/models";
 import type { Lookups } from "@/types/models";
 import { BOQ_TEMPLATES, DISCRETE_UOMS } from "./seedBoq";
@@ -158,7 +159,13 @@ export function buildSeed(): Database {
       joiningDate: e[4],
       status: e[7] ?? "active",
       isSiteEngineer: e[5],
-      baseLocation: e[6],
+      // Like the database migration: an exact city name becomes the picked city; "Pune HO" waits to be confirmed.
+      ...(() => {
+        const m = suggestCity(e[6]);
+        return m && m.matched.toLowerCase() === e[6].toLowerCase()
+          ? { baseCountry: m.country, baseState: m.state, baseCity: m.city, baseLocation: m.city }
+          : { baseCountry: null, baseState: null, baseCity: null, baseLocation: e[6] };
+      })(),
     };
   });
   const E = (n: number) => `emp_${n}`;

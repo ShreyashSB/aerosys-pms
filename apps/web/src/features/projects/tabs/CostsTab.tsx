@@ -214,7 +214,7 @@ export function CostsTab({
           )}
           {!p.daUnknown?.projectCityMissing && !!p.daUnknown?.employeeIds.length && (
             <p className="mx-5 mb-3 rounded-md bg-warning-soft px-3 py-2 text-xs text-warning">
-              No DA counted for {p.daUnknown.employeeIds.map((id) => employeeById.get(id)?.name ?? "—").join(", ")}: their base location doesn't name a city. Fix it on the <Link to="/employees" className="underline">Employees</Link> page.
+              No DA counted for {p.daUnknown.employeeIds.map((id) => employeeById.get(id)?.name ?? "—").join(", ")}: their base location has no city. Pick one on the <Link to="/employees" className="underline">Employees</Link> page.
             </p>
           )}
           {p.daByEmployee.length === 0 ? (

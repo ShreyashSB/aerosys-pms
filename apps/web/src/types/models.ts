@@ -40,6 +40,14 @@ export interface Employee {
   joiningDate: ISODate;
   status: EmployeeStatus;
   isSiteEngineer: boolean;
+  /**
+   * Where the employee is based, from the same Country / State / City list as projects (see domain/baseLocation.ts).
+   * Null on older employees until someone picks their city.
+   */
+  baseCountry: string | null;
+  baseState: string | null;
+  baseCity: string | null;
+  /** The old free-text base location, e.g. "Pune HO". Becomes the city's name once a city is picked. */
   baseLocation: string;
 }
 
