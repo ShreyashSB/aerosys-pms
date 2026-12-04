@@ -90,7 +90,8 @@ describe('Auth and roles (e2e)', () => {
 
   it('checks the role on every change', async () => {
     await engineer.api().post('/api/projects').send(project(pm.employeeId, 'Not allowed')).expect(403);
-    await accounts().put('/api/settings').send({ companyName: 'X', deadlineAlertDays: 14, hoursPerManDay: 8, projectionMethod: 'performance', targetMarginPct: 15 }).expect(403);
+    await accounts().put('/api/settings').send({ companyName: 'X', deadlineAlertDays: 14, hoursPerManDay: 8, projectionMethod: 'performance', targetMarginPct: 15, operationCostPct: 20, daPerDay: 350 }).expect(403);
+    await pm.api().put('/api/settings').send({ companyName: 'X', deadlineAlertDays: 14, hoursPerManDay: 8, projectionMethod: 'performance', targetMarginPct: 15, operationCostPct: 20, daPerDay: 350 }).expect(403);
     await pm.api().delete(`/api/projects/${projectId}`).expect(403);
   });
 
@@ -120,8 +121,8 @@ describe('Auth and roles (e2e)', () => {
       await someone().post('/api/expenses').send(claim).expect(403);
       await someone().post(`/api/projects/${projectId}/bills`).send({ kind: 'vendor_bill', number: `B-${run}`, party: 'Daikin', amount: 1000, date: '2026-02-03' }).expect(403);
     }
-    // Project costs (incentives, DA, …): Management and Accounts anywhere, a PM on their own projects only, never a site engineer.
-    const cost = { type: 'da', amount: 1000, date: '2026-02-03' };
+    // Project costs (incentives, allowances, …): Management and Accounts anywhere, a PM on their own projects only, never a site engineer.
+    const cost = { type: 'incentive', amount: 1000, date: '2026-02-03' };
     await engineer.api().post(`/api/projects/${projectId}/costs`).send(cost).expect(403);
     await pm.api().post(`/api/projects/${otherProject}/costs`).send(cost).expect(403);
     await pm.api().post(`/api/projects/${projectId}/costs`).send(cost).expect(201);

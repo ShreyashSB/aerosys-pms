@@ -110,14 +110,18 @@ describe('Money (e2e)', () => {
     await api().delete(`/api/project-costs/${body.id}`).expect(204);
   });
 
-  it('records incentives, DA, accommodation, travel allowance and electricity bills, description optional', async () => {
-    const types = ['incentive', 'da', 'accommodation', 'travel', 'electricity'];
+  it('records incentives, accommodation, travel allowance and electricity bills, description optional', async () => {
+    const types = ['incentive', 'accommodation', 'travel', 'electricity'];
     for (const type of types) {
       const { body } = await api().post(`/api/projects/${projectId}/costs`).send({ type, amount: 1000, date: '2026-03-06' }).expect(201);
       expect(body).toMatchObject({ type, description: '', amount: 1000 });
     }
     const rows = (await api().get(`/api/project-costs?projectId=${projectId}`).expect(200)).body as Array<{ id: string; type: string }>;
     for (const r of rows.filter((x) => types.includes(x.type))) await api().delete(`/api/project-costs/${r.id}`).expect(204);
+  });
+
+  it('no longer takes manual DA entries: DA is worked out from daily logs', async () => {
+    await api().post(`/api/projects/${projectId}/costs`).send({ type: 'da', amount: 1000, date: '2026-03-06' }).expect(400);
   });
 
   it('deletes expenses, bills and costs with their project', async () => {

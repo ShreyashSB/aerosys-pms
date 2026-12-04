@@ -419,6 +419,7 @@ function PortfolioDashboard() {
                 contractValue: s.contractValue,
                 costs: s.costs,
                 allowancesByType: s.allowancesByType,
+                operationCostPct: settings.operationCostPct,
                 earnedValue: s.earnedValue,
                 remainingCost: s.finalCost - s.costToDate,
                 finalCost: s.finalCost,

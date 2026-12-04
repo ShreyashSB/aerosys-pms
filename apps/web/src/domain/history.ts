@@ -105,10 +105,12 @@ const FIELD_LABELS: Record<string, string> = {
   hoursPerManDay: "Hours per man-day",
   projectionMethod: "Projection method",
   targetMarginPct: "Target margin",
+  operationCostPct: "Operation cost (% of work order)",
+  daPerDay: "DA per day",
 };
 
-const MONEY = new Set(["dailyCost", "contractValue", "estimatedCost", "allottedExpenses", "operationalCostPerManDay", "rate", "amount", "assetValue"]);
-const PERCENT = new Set(["allocation", "targetMarginPct"]);
+const MONEY = new Set(["dailyCost", "contractValue", "estimatedCost", "allottedExpenses", "operationalCostPerManDay", "daPerDay", "rate", "amount", "assetValue"]);
+const PERCENT = new Set(["allocation", "targetMarginPct", "operationCostPct"]);
 
 const VALUE_LABELS: Record<string, string> = {
   active: "Active",

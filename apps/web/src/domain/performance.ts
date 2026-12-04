@@ -3,7 +3,8 @@
  *
  *   WORK ORDER → BOQ → EXECUTED QTY → EXECUTED VALUE → PROGRESS → EARNED VALUE
  *   DAILY LOGS → MAN-DAYS (consumed / idle) → WAGES → RUNNING PPI
- *   WAGES + EXPENSES + INSTRUMENTS + OPERATIONAL + BILLS + INCENTIVES & ALLOWANCES + MISC (+ OTHER) → COST TO DATE
+ *   DAILY LOGS × EMPLOYEE BASE CITY vs PROJECT CITY → DA DAYS → DAILY ALLOWANCE (allowance.ts)
+ *   WAGES + EXPENSES + INSTRUMENTS + OPERATION COST + BILLS + DA + INCENTIVES & ALLOWANCES + MISC (+ OTHER) → COST TO DATE
  *   COST TO DATE + PROGRESS → PROJECTED FINAL COST → PROJECTED PROFIT
  *
  * All business formulas come from `assumptions.ts`.
@@ -32,14 +33,16 @@ import {
   instrumentCharge,
   instrumentPerDayValue,
   isAllowanceCost,
+  isRetiredCost,
   miscCost,
-  operationalCost,
+  operationCost,
   type AllowanceCostType,
   ppi as calcPpi,
   progressFromBoq,
-  projectFinalCost,
+  projectFinalCostWithFixed,
   runningPpi as calcRunningPpi,
 } from "./assumptions";
+import { computeDaDays, daByEmployee, type DaDay, type DaDays, type EmployeeDa } from "./allowance";
 
 export interface PerformanceData {
   employees: Employee[];
@@ -51,6 +54,8 @@ export interface PerformanceData {
   boqItems: BoqItem[];
   boqExecutions: BoqExecution[];
   dailyLogs: DailyLog[];
+  /** Needed for DA: each project's city. */
+  projects: Project[];
 }
 
 interface ProjectBucket {
@@ -61,10 +66,13 @@ interface ProjectBucket {
   deployments: ProjectInstrument[];
   otherCosts: ProjectCost[];
   bills: ProjectBill[];
+  daDays: DaDay[];
 }
 
 export interface PerformanceIndex {
   buckets: Map<string, ProjectBucket>;
+  /** Every day that earns DA, across all projects (for the DA report). */
+  da: DaDays;
   dailyCost: Map<string, number>;
   instrumentPerDay: Map<string, number>;
 }
@@ -72,7 +80,7 @@ export interface PerformanceIndex {
 function bucket(idx: Map<string, ProjectBucket>, id: string) {
   let b = idx.get(id);
   if (!b) {
-    b = { boqItems: [], executions: [], logs: [], expenses: [], deployments: [], otherCosts: [], bills: [] };
+    b = { boqItems: [], executions: [], logs: [], expenses: [], deployments: [], otherCosts: [], bills: [], daDays: [] };
     idx.set(id, b);
   }
   return b;
@@ -88,8 +96,11 @@ export function buildIndex(d: PerformanceData): PerformanceIndex {
   for (const x of d.projectInstruments) bucket(buckets, x.projectId).deployments.push(x);
   for (const x of d.projectCosts) bucket(buckets, x.projectId).otherCosts.push(x);
   for (const x of d.bills) bucket(buckets, x.projectId).bills.push(x);
+  const da = computeDaDays(d.dailyLogs, d.employees, d.projects);
+  for (const x of da.days) bucket(buckets, x.projectId).daDays.push(x);
   return {
     buckets,
+    da,
     dailyCost: new Map(d.employees.map((e) => [e.id, e.dailyCost])),
     instrumentPerDay: new Map(d.instruments.map((i) => [i.id, instrumentPerDayValue(i)])),
   };
@@ -148,12 +159,15 @@ export interface CostHeads {
   wages: number;
   expenses: number;
   instruments: number;
+  /** Operation cost: the Settings % of the work order value, in full from the start. */
   operational: number;
   /** Vendor bills entered by Accounts. */
   bills: number;
-  /** Incentives, DA, accommodation, travel allowance and electricity bills entered on the Costs tab. */
+  /** Daily allowance, worked out from daily logs for people working away from their base city. */
+  da: number;
+  /** Incentives, accommodation, travel allowance and electricity bills entered on the Costs tab. */
   allowances: number;
-  /** Miscellaneous: the project's misc % of the work order value, built up with progress. */
+  /** Miscellaneous: the project's misc % of the work order value, in full from the start. */
   misc: number;
   /** Sub-contract, equipment hire and other direct costs. */
   other: number;
@@ -161,7 +175,7 @@ export interface CostHeads {
 }
 
 export type AllowanceBreakdown = Record<AllowanceCostType, number>;
-const emptyAllowances = (): AllowanceBreakdown => ({ incentive: 0, da: 0, accommodation: 0, travel: 0, electricity: 0 });
+const emptyAllowances = (): AllowanceBreakdown => ({ incentive: 0, accommodation: 0, travel: 0, electricity: 0 });
 
 export interface EmployeeProjectUsage {
   employeeId: string;
@@ -175,8 +189,15 @@ export interface ProjectPerformance {
   projectId: string;
   asOf: string;
   contractValue: number;
-  /** Project's operational cost per man-day (₹). */
-  operationalCostPerManDay: number;
+  /** Operation cost % of the work order (from Settings). */
+  operationCostPct: number;
+  /** DA per day (₹, from Settings). */
+  daPerDay: number;
+  /** DA by employee to date, most days first. */
+  daByEmployee: EmployeeDa[];
+  daDays: number;
+  /** Working days with no DA decision because a city is missing: who, and whether the project's own city is missing. */
+  daUnknown: { employeeIds: string[]; projectCityMissing: boolean } | null;
   // BOQ & progress
   boqValue: number;
   executedValue: number;
@@ -235,7 +256,7 @@ export function computeProjectPerformance(
   settings: AppSettings,
   asOf: string = todayISO(),
 ): ProjectPerformance {
-  const b = idx.buckets.get(project.id) ?? { boqItems: [], executions: [], logs: [], expenses: [], deployments: [], otherCosts: [], bills: [] };
+  const b = idx.buckets.get(project.id) ?? { boqItems: [], executions: [], logs: [], expenses: [], deployments: [], otherCosts: [], bills: [], daDays: [] };
 
   // BOQ → progress → earned value
   const rows = boqRows(b.boqItems, b.executions, project.periodStart, asOf);
@@ -299,7 +320,7 @@ export function computeProjectPerformance(
   let allowances = 0;
   const allowancesByType = emptyAllowances();
   for (const c of b.otherCosts) {
-    if (c.date > asOf) continue;
+    if (c.date > asOf || isRetiredCost(c.type)) continue;
     if (isAllowanceCost(c.type)) {
       allowances += c.amount;
       allowancesByType[c.type] += c.amount;
@@ -313,11 +334,20 @@ export function computeProjectPerformance(
     if (x.kind === "vendor_bill") bills += x.amount;
     else invoiced += x.amount;
   }
-  const operational = operationalCost(consumed, project.operationalCostPerManDay);
   const completed = project.status === "completed";
+  const operationCostPct = settings.operationCostPct ?? 0;
+  // Operation cost and miscellaneous are charged in full from the start date, whatever the progress
+  const started = asOf >= project.startDate;
+  const operational = started ? operationCost(project.contractValue, operationCostPct) : 0;
+  // DA: days away from base city on this project, at the Settings rate
+  const daPerDay = settings.daPerDay ?? 0;
+  const daRows = daByEmployee(b.daDays.filter((x) => x.date <= asOf), daPerDay);
+  const daDays = daRows.reduce((s, r) => s + r.days, 0);
+  const da = daDays * daPerDay;
+  const unknown = idx.da.unknown.get(project.id);
   const miscPct = project.miscPct ?? 0;
-  const misc = miscCost(project.contractValue, miscPct, progress, completed);
-  const total = wages + consumedExpenses + instruments + operational + bills + allowances + misc + other;
+  const misc = started ? miscCost(project.contractValue, miscPct) : 0;
+  const total = wages + consumedExpenses + instruments + operational + bills + da + allowances + misc + other;
 
   // Schedule & plan
   const totalDays = Math.max(1, daysBetween(project.startDate, project.endDate));
@@ -327,8 +357,9 @@ export function computeProjectPerformance(
   const basePpi = calcPpi(project.contractValue, project.allottedManDays);
   const rPpi = calcRunningPpi(earned, consumed);
 
-  const { finalCost, methodUsed } = projectFinalCost({
+  const { finalCost, methodUsed } = projectFinalCostWithFixed({
     costToDate: total,
+    fixedCost: operational + misc,
     progress,
     budget: project.estimatedCost,
     completed,
@@ -340,7 +371,11 @@ export function computeProjectPerformance(
     projectId: project.id,
     asOf,
     contractValue: project.contractValue,
-    operationalCostPerManDay: project.operationalCostPerManDay,
+    operationCostPct,
+    daPerDay,
+    daByEmployee: daRows,
+    daDays,
+    daUnknown: unknown ? { employeeIds: [...unknown.employeeIds], projectCityMissing: unknown.projectCityMissing } : null,
     boqValue,
     executedValue,
     currentPeriodValue,
@@ -367,7 +402,7 @@ export function computeProjectPerformance(
     consumedExpenses,
     plannedExpensesToDate: project.allottedExpenses * expected,
     expenseUtilisation: project.allottedExpenses > 0 ? consumedExpenses / project.allottedExpenses : 0,
-    costs: { wages, expenses: consumedExpenses, instruments, operational, bills, allowances, misc, other, total },
+    costs: { wages, expenses: consumedExpenses, instruments, operational, bills, da, allowances, misc, other, total },
     allowancesByType,
     miscPct,
     budget: project.estimatedCost,
@@ -440,7 +475,7 @@ export function summarisePortfolio(projects: Project[], perf: Map<string, Projec
     // PPI is only meaningful where man-days have been consumed
     ppiContract: 0, ppiAllotted: 0, ppiEarned: 0, ppiConsumed: 0,
   };
-  const costs: CostHeads = { wages: 0, expenses: 0, instruments: 0, operational: 0, bills: 0, allowances: 0, misc: 0, other: 0, total: 0 };
+  const costs: CostHeads = { wages: 0, expenses: 0, instruments: 0, operational: 0, bills: 0, da: 0, allowances: 0, misc: 0, other: 0, total: 0 };
   const allowancesByType = emptyAllowances();
   for (const p of live) {
     const f = perf.get(p.id);

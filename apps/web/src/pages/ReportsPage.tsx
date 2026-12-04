@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { BarChart3, Download, HardHat, Receipt, TrendingUp } from "lucide-react";
+import { BarChart3, Download, HardHat, MapPinned, Receipt, TrendingUp } from "lucide-react";
 import { useAppData } from "@/hooks/useAppData";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DataTable, type Column } from "@/components/common/DataTable";
@@ -14,6 +14,7 @@ import { HealthBadge } from "@/components/common/Health";
 import { profitHealth, runningPpiHealth, TONE_CLASSES } from "@/domain/health";
 import { idleManDays, MAN_DAY_WEIGHT } from "@/domain/assumptions";
 import type { ProjectPerformance } from "@/domain/performance";
+import { daByEmployeeMonth, type MonthlyDaRow } from "@/domain/allowance";
 import { Input, Select } from "@/components/ui/input";
 import { Progress } from "@/components/ui/misc";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -36,6 +37,11 @@ export function ReportsPage() {
   const [exProject, setExProject] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const thisMonth = todayISO().slice(0, 7);
+  const [daFrom, setDaFrom] = useState(thisMonth);
+  const [daTo, setDaTo] = useState(thisMonth);
+  const [daEmployee, setDaEmployee] = useState("");
+  const [daProject, setDaProject] = useState("");
 
   const projectRows = useMemo<ProjectRow[]>(
     () =>
@@ -83,6 +89,24 @@ export function ReportsPage() {
     [data.employees, data.assignments, data.dailyLogs, data.settings.hoursPerManDay, since30],
   );
 
+  const daRows = useMemo(
+    () =>
+      daByEmployeeMonth(
+        data.index.da.days.filter((d) => (!daProject || d.projectId === daProject) && (!daEmployee || d.employeeId === daEmployee) && (!daFrom || d.date.slice(0, 7) >= daFrom) && (!daTo || d.date.slice(0, 7) <= daTo)),
+        data.settings.daPerDay,
+      ),
+    [data.index, data.settings.daPerDay, daProject, daEmployee, daFrom, daTo],
+  );
+  const daMissingBase = useMemo(() => {
+    const ids = new Set<string>();
+    for (const u of data.index.da.unknown.values()) for (const id of u.employeeIds) ids.add(id);
+    return [...ids].map((id) => data.employeeById.get(id)?.name ?? "—");
+  }, [data.index, data.employeeById]);
+  const daEmployees = useMemo(() => {
+    const ids = new Set(data.index.da.days.map((d) => d.employeeId));
+    return data.employees.filter((e) => ids.has(e.id)).sort((a, b) => a.name.localeCompare(b.name));
+  }, [data.index, data.employees]);
+
   const name = (id: string) => data.employeeById.get(id)?.name ?? "";
   const pname = (id: string) => data.projectById.get(id)?.name ?? "";
   const managers = [...new Set(data.projects.map((p) => p.managerId))].map((id) => data.employeeById.get(id)).filter((e): e is Employee => !!e);
@@ -119,6 +143,15 @@ export function ReportsPage() {
     { key: "c", header: "Category", sortValue: (e) => e.category, cell: (e) => e.category },
     { key: "a", header: "Amount", align: "right", sortValue: (e) => e.amount, cell: (e) => <span className="tabular">{formatINR(e.amount)}</span> },
   ];
+  const monthLabel = (m: string) => new Date(`${m}-01T00:00:00`).toLocaleDateString("en-IN", { month: "short", year: "numeric" });
+  const daCols: Column<MonthlyDaRow>[] = [
+    { key: "m", header: "Month", sortValue: (r) => r.month, cell: (r) => <span className="whitespace-nowrap">{monthLabel(r.month)}</span> },
+    { key: "e", header: "Employee", sortValue: (r) => name(r.employeeId), cell: (r) => <span className="font-medium">{name(r.employeeId)}</span> },
+    { key: "b", header: "Base location", hideOnMobile: true, sortValue: (r) => data.employeeById.get(r.employeeId)?.baseLocation ?? "", cell: (r) => <span className="text-muted-foreground">{data.employeeById.get(r.employeeId)?.baseLocation}</span> },
+    { key: "p", header: "Projects", hideOnMobile: true, cell: (r) => r.projectIds.map((id) => <Link key={id} to={`/projects/${id}`} className="mr-2 hover:text-primary hover:underline">{pname(id)}</Link>) },
+    { key: "d", header: "Days", align: "right", sortValue: (r) => r.days, cell: (r) => <span className="tabular">{r.days}</span> },
+    { key: "a", header: "DA", align: "right", sortValue: (r) => r.amount, cell: (r) => <span className="font-medium tabular">{formatINR(r.amount)}</span> },
+  ];
   type EngRow = (typeof engineerRows)[number];
   const engCols: Column<EngRow>[] = [
     { key: "n", header: "Engineer", sortValue: (r) => r.e.name, cell: (r) => <Link to={`/engineers/${r.e.id}`} className="font-medium hover:text-primary hover:underline">{r.e.name}</Link> },
@@ -150,6 +183,13 @@ export function ReportsPage() {
       { header: "Current project(s)", value: (r) => r.open.map((a) => pname(a.projectId)).join("; ") },
       { header: "No. of projects", value: (r) => r.projects }, { header: "Allocation %", value: (r) => r.allocation },
       { header: "Man-days (30 days)", value: (r) => r.md30 }, { header: "Idle MD (30 days)", value: (r) => r.idle30.toFixed(1) },
+    ]),
+    da: () => exportRows("daily-allowance", [...daRows].sort((a, b) => a.month.localeCompare(b.month) || name(a.employeeId).localeCompare(name(b.employeeId))), [
+      { header: "Month", value: (r) => r.month }, { header: "Employee", value: (r) => name(r.employeeId) },
+      { header: "Employee ID", value: (r) => data.employeeById.get(r.employeeId)?.code ?? "" },
+      { header: "Base location", value: (r) => data.employeeById.get(r.employeeId)?.baseLocation ?? "" },
+      { header: "Projects", value: (r) => r.projectIds.map(pname).join("; ") },
+      { header: "DA days", value: (r) => r.days }, { header: "DA per day", value: () => data.settings.daPerDay }, { header: "DA amount", value: (r) => r.amount },
     ]),
     profitability: () => exportRows("profitability", projectRows, [
       { header: "Project", value: (r) => r.p.name }, { header: "Contract value", value: (r) => Math.round(r.value) },
@@ -198,6 +238,7 @@ export function ReportsPage() {
           <TabsTrigger value="expenses"><Receipt /> Expense report</TabsTrigger>
           <TabsTrigger value="utilisation"><HardHat /> Engineer utilisation</TabsTrigger>
           <TabsTrigger value="profitability"><TrendingUp /> Profitability</TabsTrigger>
+          <TabsTrigger value="da"><MapPinned /> Daily allowance</TabsTrigger>
         </TabsList>
         <TabsContent value="performance">
           {projectFilters}
@@ -230,6 +271,37 @@ export function ReportsPage() {
           {projectFilters}
           <DataTable rows={projectRows} columns={profitCols} rowKey={(r) => r.p.id} loading={data.isLoading} pageSize={15} initialSort={{ key: "m", dir: "desc" }} footer={totalsFooter} />
           <p className="mt-2 text-xs text-muted-foreground">* Projected values are estimates based on the projection method in Settings — not actual results.</p>
+        </TabsContent>
+        <TabsContent value="da">
+          {/* The months stay in view on phones too; employee and project fold behind Filters there. */}
+          <div className="mb-2 grid grid-cols-2 gap-2 md:mb-0 md:inline-grid md:grid-cols-[auto_auto] md:pr-2 md:align-top">
+            <label className="flex flex-col gap-1 text-xs text-muted-foreground md:flex-row md:items-center md:gap-2 md:text-sm">From <Input type="month" value={daFrom} max={daTo || undefined} onChange={(e) => setDaFrom(e.target.value)} className="w-full min-w-0 md:w-auto" aria-label="From month" /></label>
+            <label className="flex flex-col gap-1 text-xs text-muted-foreground md:flex-row md:items-center md:gap-2 md:text-sm">To <Input type="month" value={daTo} min={daFrom || undefined} onChange={(e) => setDaTo(e.target.value)} className="w-full min-w-0 md:w-auto" aria-label="To month" /></label>
+          </div>
+          <FilterBar
+            onReset={() => { setDaFrom(thisMonth); setDaTo(thisMonth); setDaEmployee(""); setDaProject(""); }}
+            showReset={!!(daFrom !== thisMonth || daTo !== thisMonth || daEmployee || daProject)}
+          >
+            <Select value={daEmployee} onChange={(e) => setDaEmployee(e.target.value)} className="w-auto max-w-56" aria-label="Filter by employee">
+              <option value="">All employees</option>
+              {daEmployees.map((e) => (<option key={e.id} value={e.id}>{e.name}</option>))}
+            </Select>
+            <Select value={daProject} onChange={(e) => setDaProject(e.target.value)} className="w-auto max-w-56" aria-label="Filter by project">
+              <option value="">All projects</option>
+              {data.projects.map((p) => (<option key={p.id} value={p.id}>{p.name}</option>))}
+            </Select>
+          </FilterBar>
+          <div className="mb-3 flex flex-wrap gap-4 text-sm text-muted-foreground">
+            <span>{new Set(daRows.map((r) => r.employeeId)).size} people</span>
+            <span>{sum(daRows, (r) => r.days)} DA days</span>
+            <span>Total <strong className="text-foreground">{formatINR(sum(daRows, (r) => r.amount))}</strong></span>
+            <span>{formatINR(data.settings.daPerDay)} per day away from base city</span>
+          </div>
+          <DataTable rows={daRows} columns={daCols} rowKey={(r) => `${r.month}|${r.employeeId}`} loading={data.isLoading} pageSize={20} initialSort={{ key: "m", dir: "desc" }} empty="No DA in these months." />
+          <p className="mt-2 text-xs text-muted-foreground">
+            From daily logs: one DA for each day a person worked on a project in a city other than their base location.
+            {daMissingBase.length > 0 && <> No DA is counted for {daMissingBase.join(", ")} because their base location has no city. Pick one on the Employees page.</>}
+          </p>
         </TabsContent>
       </Tabs>
     </div>

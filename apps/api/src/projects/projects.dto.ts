@@ -59,7 +59,8 @@ export const ProjectInputSchema = z
     estimatedCost: money,
     allottedManDays: z.number().positive('Allotted man-days must be greater than zero'),
     allottedExpenses: money.default(0),
-    operationalCostPerManDay: money.default(150),
+    /** No longer used (operation cost is a company-wide % in Settings). Optional, and left unchanged when not sent. */
+    operationalCostPerManDay: money.optional(),
     /** Miscellaneous cost as a % of the work order value. */
     miscPct: z.number().min(0).max(100).default(5),
     startDate: isoDate,

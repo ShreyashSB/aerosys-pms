@@ -200,6 +200,12 @@ export const useUpdateEmployee = () =>
     [qk.employees, qk.users],
     { upsert: qk.employees },
   );
+export const useSetEmployeeBaseLocation = () =>
+  useServiceMutation(
+    ({ id, base }: { id: string; base: Parameters<typeof employeeService.setBaseLocation>[1] }) => employeeService.setBaseLocation(id, base),
+    [qk.employees],
+    { upsert: qk.employees },
+  );
 
 // Project costs --------------------------------------------------------------
 // Bills & invoices (Accounts) -------------------------------------------------

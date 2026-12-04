@@ -118,6 +118,7 @@ export const employeeService: Service<"employeeService"> = {
     ]);
     return withLogin(employee, () => syncLogin(id, input.appRole, input.password, users));
   },
+  setBaseLocation: (id, base) => http.patch<Employee>(`/api/employees/${id}/base-location`, base),
 };
 
 export const assignmentService: Service<"assignmentService"> = {

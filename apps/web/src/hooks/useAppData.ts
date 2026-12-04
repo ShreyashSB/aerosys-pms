@@ -74,8 +74,10 @@ export function useAppData() {
   const derived = useMemo(() => sharedDerived(inputs, () => {
     const p = projects.data ?? [];
     const e = employees.data ?? [];
-    const settings = settingsQ.data ?? DEFAULT_SETTINGS;
+    // Defaults fill any setting an older server doesn't send yet.
+    const settings = { ...DEFAULT_SETTINGS, ...settingsQ.data };
     const index = buildIndex({
+      projects: p,
       employees: e,
       expenses: expenses.data ?? [],
       instruments: instruments.data ?? [],

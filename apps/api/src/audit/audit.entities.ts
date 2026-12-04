@@ -76,7 +76,7 @@ const markText = (m: { status: string; projectCode: string | null; otherSite: st
     .join(' · ');
 
 const COST_TYPE_LABEL: Record<string, string> = {
-  incentive: 'Incentive', da: 'DA', accommodation: 'Accommodation', travel: 'Travel allowance', electricity: 'Electricity bill',
+  incentive: 'Incentive', da: 'DA (old manual entry)', accommodation: 'Accommodation', travel: 'Travel allowance', electricity: 'Electricity bill',
   subcontract: 'Sub-contract', hire: 'Equipment hire', other: 'Other',
 };
 
@@ -101,7 +101,7 @@ export const AUDIT_ENTITIES = {
         joiningDate: e.joiningDate,
         status: e.status,
         isSiteEngineer: e.isSiteEngineer,
-        baseLocation: e.baseLocation,
+        baseLocation: e.baseCity ? [e.baseCity, e.baseState, e.baseCountry].filter(Boolean).join(', ') : e.baseLocation,
       },
     };
   },
@@ -343,6 +343,8 @@ export const AUDIT_ENTITIES = {
         hoursPerManDay: s.hoursPerManDay,
         projectionMethod: s.projectionMethod,
         targetMarginPct: s.targetMarginPct,
+        operationCostPct: s.operationCostPct,
+        daPerDay: s.daPerDay,
       },
     };
   },

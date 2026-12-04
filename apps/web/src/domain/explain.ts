@@ -129,16 +129,39 @@ export function explainWages(p: ProjectPerformance, employeeById: Map<string, Em
   };
 }
 
-export function explainOperational(p: ProjectPerformance, perManDay: number): Explanation {
+export function explainOperational(p: ProjectPerformance): Explanation {
   return {
-    title: "Operational charges",
+    title: "Operation cost",
     steps: [
-      { label: "Man-days consumed", value: formatNumber(p.consumedManDays, 1) },
-      { op: "×", label: "Operational cost per man-day", value: formatINR(perManDay) },
-      { op: "=", label: "Operational charges", value: formatINR(p.costs.operational), strong: true },
+      { label: "Work order value", value: formatINR(p.contractValue) },
+      { op: "×", label: "Operation cost %", value: formatPct(p.operationCostPct, 1) },
+      { op: "=", label: "Operation cost", value: formatINR(p.costs.operational), strong: true },
     ],
-    notes: ["Charged for every man-day logged on the project, as in the costing sheet. The rate is set on the project."],
+    notes: [
+      "The % is the same for every project. Management sets it in Settings.",
+      "Charged in full from the project's start date, whatever the progress. Projections don't scale it up again.",
+    ],
   };
+}
+
+export function explainDa(p: ProjectPerformance, employeeById: Map<string, Employee>): Explanation {
+  const top = p.daByEmployee.slice(0, 8);
+  const rest = p.daByEmployee.slice(8);
+  const steps: CalcStep[] = top.map((u, i) => ({
+    op: i === 0 ? undefined : "+",
+    label: `${employeeById.get(u.employeeId)?.name ?? "—"} · ${u.days} ${u.days === 1 ? "day" : "days"} × ${formatINR(p.daPerDay)}`,
+    value: formatINR(u.amount),
+  }));
+  if (rest.length) steps.push({ op: "+", label: `${rest.length} others`, value: formatINR(rest.reduce((s, u) => s + u.amount, 0)) });
+  steps.push({ op: "=", label: "Daily allowance (DA)", value: formatINR(p.costs.da), strong: true });
+  const notes = [
+    "Worked out from daily logs: each day a person worked on this project (on site, off site or idle) while based in another city.",
+    "Base location comes from the employee profile, the city from the project. One DA per person per day. The rate is set in Settings.",
+  ];
+  if (p.daUnknown?.projectCityMissing) notes.push("This project has no recognisable city, so no DA is counted yet. Pick its city on Edit project.");
+  else if (p.daUnknown?.employeeIds.length)
+    notes.push(`No DA counted for ${p.daUnknown.employeeIds.map((id) => employeeById.get(id)?.name ?? "—").join(", ")}: their base location has no city. Pick one on the Employees page.`);
+  return { title: "Daily allowance (DA)", subtitle: "Days away from base city × DA per day", steps, notes };
 }
 
 export function explainInstruments(p: ProjectPerformance): Explanation {
@@ -171,19 +194,16 @@ export function explainAllowances(p: ProjectPerformance): Explanation {
 }
 
 export function explainMisc(p: ProjectPerformance): Explanation {
-  const full = p.contractValue * (p.miscPct / 100);
   return {
     title: "Miscellaneous",
     steps: [
       { label: "Work order value", value: formatINR(p.contractValue) },
       { op: "×", label: "Miscellaneous %", value: formatPct(p.miscPct, 1) },
-      { op: "=", label: "Miscellaneous over the whole project", value: formatINR(full) },
-      { op: "×", label: "Progress", value: pct(p.costs.misc && full ? p.costs.misc / full : p.progress) },
-      { op: "=", label: "Miscellaneous to date", value: formatINR(p.costs.misc), strong: true },
+      { op: "=", label: "Miscellaneous", value: formatINR(p.costs.misc), strong: true },
     ],
     notes: [
       "Miscellaneous is 5% of the work order value unless the project sets another %.",
-      "It builds up with progress, so the projected final cost carries the full amount. A completed project carries all of it.",
+      "Charged in full from the project's start date, whatever the progress. Projections don't scale it up again.",
     ],
   };
 }
