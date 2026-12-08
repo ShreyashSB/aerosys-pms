@@ -7,11 +7,13 @@ import {
   DeploymentQuerySchema,
   InstrumentInputSchema,
   IssueInputSchema,
+  ReturnInputSchema,
   StatusInputSchema,
   type DeploymentQuery,
   type InstrumentDto,
   type InstrumentInput,
   type IssueInput,
+  type ReturnInput,
   type StatusInput,
 } from './instruments.dto.js';
 import { InstrumentsService } from './instruments.service.js';
@@ -70,8 +72,8 @@ export class InstrumentsController {
   @Allow('instrument.manage')
   @Audit('instrument', { param: 'id', summary: 'Returned to the store' })
   @Post('instruments/:id/return')
-  returnInstrument(@Param('id', ParseUUIDPipe) id: string): Promise<InstrumentDto> {
-    return this.instruments.returnInstrument(id);
+  returnInstrument(@Param('id', ParseUUIDPipe) id: string, @Body(new ZodValidationPipe(ReturnInputSchema)) body: ReturnInput): Promise<InstrumentDto> {
+    return this.instruments.returnInstrument(id, body);
   }
 
   /** PATCH /api/instruments/:id/status */

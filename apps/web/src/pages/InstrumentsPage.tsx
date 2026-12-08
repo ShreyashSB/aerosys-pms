@@ -6,7 +6,7 @@ import { useCurrentUser } from "@/auth/AuthContext";
 import { can } from "@/auth/permissions";
 import { useScopedData } from "@/hooks/useAppData";
 import { useUrlState } from "@/hooks/useUrlState";
-import { useReturnInstrument, useSetInstrumentStatus } from "@/hooks/mutations";
+import { useSetInstrumentStatus } from "@/hooks/mutations";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DataTable, type Column } from "@/components/common/DataTable";
 import { FilterBar, SearchInput } from "@/components/common/FilterBar";
@@ -17,7 +17,7 @@ import { INSTRUMENT_STATUS, InstrumentStatusBadge } from "@/components/common/St
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown";
-import { AssignInstrumentDialog, INSTRUMENT_CATEGORIES, InstrumentFormDialog } from "@/features/instruments/InstrumentDialogs";
+import { AssignInstrumentDialog, INSTRUMENT_CATEGORIES, InstrumentFormDialog, ReturnInstrumentDialog } from "@/features/instruments/InstrumentDialogs";
 import { CalibrationLine } from "@/features/instruments/CalibrationLine";
 import { instrumentPerDayValue } from "@/domain/assumptions";
 import { formatINR, formatINRShort } from "@/lib/format";
@@ -35,7 +35,7 @@ export function InstrumentsPage() {
   const [editing, setEditing] = useState<Instrument | undefined>();
   const [assigning, setAssigning] = useState<Instrument | null>(null);
   const [statusChange, setStatusChange] = useState<{ ins: Instrument; status: "maintenance" | "retired" | "available" } | null>(null);
-  const ret = useReturnInstrument();
+  const [returning, setReturning] = useState<Instrument | null>(null);
   const setStatus = useSetInstrumentStatus();
   const manage = can(user.role, "instrument.manage");
   const isEngineer = user.role === "site_engineer";
@@ -131,7 +131,7 @@ export function InstrumentsPage() {
                   <Button size="sm" variant="outline" onClick={() => setAssigning(i)}><Send /> Assign</Button>
                 )}
                 {i.status === "assigned" && (
-                  <Button size="sm" variant="outline" loading={ret.isPending && ret.variables === i.id} onClick={() => ret.mutate(i.id, { onSuccess: () => toast.success(`${i.name} returned to store`) })}>
+                  <Button size="sm" variant="outline" onClick={() => setReturning(i)}>
                     <Undo2 /> Return
                   </Button>
                 )}
@@ -240,6 +240,7 @@ export function InstrumentsPage() {
       />
       <InstrumentFormDialog open={formOpen} onOpenChange={setFormOpen} instrument={editing} />
       <AssignInstrumentDialog open={!!assigning} onOpenChange={(o) => !o && setAssigning(null)} instrument={assigning} />
+      <ReturnInstrumentDialog instrument={returning} onOpenChange={(o) => !o && setReturning(null)} />
       <ConfirmDialog
         open={!!statusChange}
         onOpenChange={(o) => !o && setStatusChange(null)}

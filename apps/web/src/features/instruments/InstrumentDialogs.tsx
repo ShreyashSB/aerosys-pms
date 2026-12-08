@@ -3,9 +3,10 @@ import { toast } from "sonner";
 import { CheckCircle2, FileText, Upload, X } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { useForm, type Errors } from "@/hooks/useForm";
-import { useAssignInstrument, useCreateInstrument, useUpdateInstrument } from "@/hooks/mutations";
+import { useAssignInstrument, useCreateInstrument, useReturnInstrument, useUpdateInstrument } from "@/hooks/mutations";
 import { useAppData, useScopedData } from "@/hooks/useAppData";
 import { instrumentPerDayValue } from "@/domain/assumptions";
 import { formatINR, formatINRShort } from "@/lib/format";
@@ -325,5 +326,41 @@ export function AssignInstrumentDialog({
         </DialogContent>
       )}
     </Dialog>
+  );
+}
+
+/** Back to the store from a project, with an optional remark such as its condition. */
+export function ReturnInstrumentDialog({ instrument, onOpenChange }: { instrument: Instrument | null; onOpenChange: (open: boolean) => void }) {
+  const { employeeById, projectById } = useAppData();
+  const ret = useReturnInstrument();
+  const project = instrument?.assignedProjectId ? projectById.get(instrument.assignedProjectId)?.name : null;
+  const engineer = instrument?.assignedEngineerId ? employeeById.get(instrument.assignedEngineerId)?.name : null;
+  return (
+    <ConfirmDialog
+      open={!!instrument}
+      onOpenChange={onOpenChange}
+      title="Return instrument to store?"
+      description={
+        instrument && (
+          <>
+            <strong className="text-foreground">{instrument.name}</strong> ({instrument.code})
+            {project && <> from {project}</>}
+            {engineer && <>, now with {engineer}</>}. It will be available to assign again.
+          </>
+        )
+      }
+      confirmLabel="Return"
+      noteLabel="Remark"
+      noteHint="Optional. For example its condition, a missing accessory or where it was left."
+      noteMaxLength={1000}
+      loading={ret.isPending}
+      onConfirm={(remark) =>
+        instrument &&
+        ret.mutate(
+          { id: instrument.id, remark },
+          { onSuccess: () => { toast.success(`${instrument.name} returned to store`); onOpenChange(false); } },
+        )
+      }
+    />
   );
 }

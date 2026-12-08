@@ -1,13 +1,11 @@
 import { useState } from "react";
-import { toast } from "sonner";
-import { Undo2, Wrench } from "lucide-react";
+import { MessageSquareText, Undo2, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DataTable } from "@/components/common/DataTable";
 import { EmptyState } from "@/components/common/States";
 import { InstrumentStatusBadge } from "@/components/common/StatusBadges";
-import { AssignInstrumentDialog } from "@/features/instruments/InstrumentDialogs";
-import { useReturnInstrument } from "@/hooks/mutations";
+import { AssignInstrumentDialog, ReturnInstrumentDialog } from "@/features/instruments/InstrumentDialogs";
 import { instrumentCharge, instrumentPerDayValue } from "@/domain/assumptions";
 import { daysBetween, minDate, todayISO } from "@/lib/dates";
 import { formatDate, formatINR } from "@/lib/format";
@@ -36,7 +34,7 @@ export function InstrumentsTab({
   };
   const [picking, setPicking] = useState(false);
   const [assigning, setAssigning] = useState<Instrument | null>(null);
-  const ret = useReturnInstrument();
+  const [returning, setReturning] = useState<Instrument | null>(null);
   const current = instruments.filter((i) => i.assignedProjectId === project.id);
   const available = instruments.filter((i) => i.status === "available");
   const history = deployments.filter((d) => d.projectId === project.id).sort((a, b) => b.assignedAt.localeCompare(a.assignedAt));
@@ -84,7 +82,7 @@ export function InstrumentsTab({
             align: "right",
             cell: (i) =>
               canManage && (
-                <Button size="sm" variant="outline" loading={ret.isPending && ret.variables === i.id} onClick={() => ret.mutate(i.id, { onSuccess: () => toast.success(`${i.name} returned to store`) })}>
+                <Button size="sm" variant="outline" onClick={() => setReturning(i)}>
                   <Undo2 /> Return
                 </Button>
               ),
@@ -100,14 +98,22 @@ export function InstrumentsTab({
             {history.map((d) => {
               const ins = instrumentById.get(d.instrumentId);
               return (
-                <div key={d.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm">
-                  <span>
-                    {ins?.name} <span className="text-muted-foreground">· {employeeById.get(d.engineerId ?? "")?.name ?? "—"}</span>
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    {formatDate(d.assignedAt)} – {d.returnedAt ? formatDate(d.returnedAt) : "present"}
-                    {showCost && ins && ` · ${formatINR(chargeFor(d, ins))}`}
-                  </span>
+                <div key={d.id} className="px-4 py-2.5 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span>
+                      {ins?.name} <span className="text-muted-foreground">· {employeeById.get(d.engineerId ?? "")?.name ?? "—"}</span>
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {formatDate(d.assignedAt)} – {d.returnedAt ? formatDate(d.returnedAt) : "present"}
+                      {showCost && ins && ` · ${formatINR(chargeFor(d, ins))}`}
+                    </span>
+                  </div>
+                  {d.returnRemark && (
+                    <p className="mt-1 flex items-start gap-1.5 text-xs text-muted-foreground">
+                      <MessageSquareText className="mt-px size-3.5 shrink-0" aria-hidden />
+                      <span className="min-w-0 break-words"><span className="font-medium text-foreground">Return remark:</span> {d.returnRemark}</span>
+                    </p>
+                  )}
                 </div>
               );
             })}
@@ -115,6 +121,7 @@ export function InstrumentsTab({
         </div>
       )}
 
+      <ReturnInstrumentDialog instrument={returning} onOpenChange={(o) => !o && setReturning(null)} />
       <AssignInstrumentDialog open={!!assigning} onOpenChange={(o) => { if (!o) { setAssigning(null); setPicking(false); } }} instrument={assigning} defaultProjectId={project.id} />
     </div>
   );

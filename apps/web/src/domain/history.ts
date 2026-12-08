@@ -100,6 +100,7 @@ const FIELD_LABELS: Record<string, string> = {
   calibrationRenewalDate: "Calibration renewal date",
   deployedTo: "Deployed to project",
   withEngineer: "With engineer",
+  returnRemark: "Return remark",
   companyName: "Company name",
   deadlineAlertDays: "Deadline alert (days)",
   hoursPerManDay: "Hours per man-day",

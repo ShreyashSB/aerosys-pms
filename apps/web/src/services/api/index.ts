@@ -172,7 +172,7 @@ export const instrumentService: Service<"instrumentService"> = {
   create: (input) => http.post<Instrument>("/api/instruments", { ...input, code: input.code?.trim() || undefined }),
   update: (id, input) => http.put<Instrument>(`/api/instruments/${id}`, { ...input, code: input.code?.trim() || undefined }),
   assign: (id, engineerId, projectId) => http.post<Instrument>(`/api/instruments/${id}/assign`, { engineerId, projectId }),
-  returnInstrument: (id) => http.post<Instrument>(`/api/instruments/${id}/return`),
+  returnInstrument: (id, remark) => http.post<Instrument>(`/api/instruments/${id}/return`, { remark: remark ?? "" }),
   setStatus: (id, status, notes) => http.patch<Instrument>(`/api/instruments/${id}/status`, { status, notes }),
 };
 
