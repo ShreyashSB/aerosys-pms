@@ -3,16 +3,17 @@ import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { ArrowLeft, Check, ChevronRight, List, MapPin, MapPinOff, Pencil, Users, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, FolderKanban, List, MapPin, MapPinOff, Pencil, Users, Wrench, X } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/misc";
-import { PROJECT_STATUS, ProjectStatusBadge } from "@/components/common/StatusBadges";
+import { InstrumentStatusBadge, PROJECT_STATUS, ProjectStatusBadge } from "@/components/common/StatusBadges";
+import { CalibrationLine, calibrationState } from "@/features/instruments/CalibrationLine";
 import { findCity, findCountry, DEFAULT_COUNTRY, suggestCity, type PlaceMatch } from "@/domain/places";
 import { useSetProjectLocation } from "@/hooks/mutations";
 import { cn } from "@/lib/utils";
 import { formatPct } from "@/lib/format";
-import type { Project, ProjectAssignment, ProjectStatus } from "@/types/models";
+import type { Employee, Instrument, Project, ProjectAssignment, ProjectStatus } from "@/types/models";
 
 /** Pin colour for each status, from the theme so every style and light/dark/sunlight mode colours it its own way. */
 const STATUS_COLOR: Record<ProjectStatus, string> = {
@@ -71,6 +72,8 @@ export function ProjectMap({
   progressOf,
   canEdit,
   onPickCity,
+  instruments,
+  employeeById,
   variant = "page",
 }: {
   /** The projects to show, already scoped to the user and filtered by the page. */
@@ -81,11 +84,19 @@ export function ProjectMap({
   canEdit?: (p: Project) => boolean;
   /** Opens the project form so the user can pick a city by hand. Without it, projects with no city are only counted. */
   onPickCity?: (p: Project) => void;
+  /**
+   * Instruments the user may see. Those out on a project are shown under that project's city. Leave it out for
+   * roles that can't view instruments, and the map shows no instruments at all.
+   */
+  instruments?: Instrument[];
+  /** For "with <engineer>" on each instrument. */
+  employeeById?: Map<string, Employee>;
   /** "dashboard": a shorter map, and projects without a city are summed up in one line with a link. */
   variant?: "page" | "dashboard";
 }) {
   const { groups, unplaced } = useMemo(() => groupByCity(projects), [projects]);
   const people = useMemo(() => peopleByCity(groups, assignments), [groups, assignments]);
+  const kit = useMemo(() => (instruments ? instrumentsByCity(groups, instruments) : null), [groups, instruments]);
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
@@ -143,7 +154,8 @@ export function ProjectMap({
     for (const [rank, g] of order.entries()) {
       const n = g.projects.length;
       const crew = people.get(g.key)?.size ?? 0;
-      const label = `${g.city}: ${n} project${n === 1 ? "" : "s"}, ${crew} ${crew === 1 ? "person" : "people"}`;
+      const tools = kit?.get(g.key)?.length;
+      const label = `${g.city}: ${n} project${n === 1 ? "" : "s"}, ${crew} ${crew === 1 ? "person" : "people"}${tools != null ? `, ${tools} instrument${tools === 1 ? "" : "s"}` : ""}`;
       const marker = L.marker([g.lat, g.lng], { icon: pinIcon(g, g.key === selectedKey), title: label, alt: label, riseOnHover: true, keyboard: true, zIndexOffset: g.key === selectedKey ? 1000 : 0 });
       marker.on("click", () => {
         userMoved.current = true;
@@ -184,7 +196,7 @@ export function ProjectMap({
     const t = window.setTimeout(() => hideOverlappingLabels(el.current), 60);
     if (selectedKey && !groups.some((g) => g.key === selectedKey)) setSelectedKey(null);
     return () => window.clearTimeout(t);
-  }, [groups, cityKeys, selectedKey, people]);
+  }, [groups, cityKeys, selectedKey, people, kit]);
 
   const counts = useMemo(() => {
     const c = new Map<ProjectStatus, number>();
@@ -196,7 +208,7 @@ export function ProjectMap({
 
   return (
     <div className="space-y-4">
-      <div className={cn("grid overflow-hidden lg:grid-cols-[minmax(0,1fr)_380px]", dash ? "" : "rounded-xl border bg-surface")} data-slot={dash ? undefined : "card"}>
+      <div className={cn("grid grid-cols-[minmax(0,1fr)] overflow-hidden lg:grid-cols-[minmax(0,1fr)_380px]", dash ? "" : "rounded-xl border bg-surface")} data-slot={dash ? undefined : "card"}>
         <div className="min-w-0">
           {/* isolate: Leaflet's layers use z-index up to 1000; keep them under the app's sticky header and dialogs. */}
           <div
@@ -215,11 +227,22 @@ export function ProjectMap({
             <span className="sm:ml-auto">A number on a pin is how many projects are in that city</span>
           </div>
         </div>
-        <div ref={panel} className="scroll-mt-20 border-t lg:border-t-0 lg:border-l">
+        <div ref={panel} className="min-w-0 scroll-mt-20 border-t lg:border-t-0 lg:border-l">
           {selected ? (
-            <CityDetails group={selected} assignments={assignments} people={people.get(selected.key) ?? new Map()} everyone={everyone} progressOf={progressOf} onBack={() => setSelectedKey(null)} tall={!dash} />
+            <CityDetails
+              key={selected.key}
+              group={selected}
+              assignments={assignments}
+              people={people.get(selected.key) ?? new Map()}
+              everyone={everyone}
+              progressOf={progressOf}
+              instruments={kit ? kit.get(selected.key) ?? [] : null}
+              employeeById={employeeById}
+              onBack={() => setSelectedKey(null)}
+              tall={!dash}
+            />
           ) : (
-            <CityList groups={groups} people={people} everyone={everyone} onPick={(k) => { userMoved.current = true; setSelectedKey(k); }} tall={!dash} />
+            <CityList groups={groups} people={people} kit={kit} everyone={everyone} onPick={(k) => { userMoved.current = true; setSelectedKey(k); }} tall={!dash} />
           )}
         </div>
       </div>
@@ -297,6 +320,25 @@ function crewOf(projectId: string, assignments: ProjectAssignment[]) {
   return new Set(assignments.filter((a) => a.projectId === projectId && !a.endDate).map((a) => a.employeeId)).size;
 }
 
+/**
+ * Instruments out on each city's projects, calibration overdue first, then due soon, then by name.
+ * An instrument counts as at a site when it is assigned to one of that city's projects; ones in a store are not
+ * on the map, because a store location is free text and has no city.
+ */
+function instrumentsByCity(groups: CityGroup[], instruments: Instrument[]) {
+  const cityOf = new Map<string, string>();
+  for (const g of groups) for (const p of g.projects) cityOf.set(p.id, g.key);
+  const out = new Map<string, Instrument[]>();
+  for (const g of groups) out.set(g.key, []);
+  for (const i of instruments) {
+    const key = i.assignedProjectId ? cityOf.get(i.assignedProjectId) : undefined;
+    if (key && i.status !== "retired") out.get(key)!.push(i);
+  }
+  const rank = { overdue: 0, soon: 1, ok: 2, none: 2 } as const;
+  for (const list of out.values()) list.sort((a, b) => rank[calibrationState(a)] - rank[calibrationState(b)] || a.name.localeCompare(b.name));
+  return out;
+}
+
 /** A ring showing what share of everyone on projects works in this city, with the head count in the middle. */
 export function PeopleRing({ value, total, size = 112 }: { value: number; total: number; size?: number }) {
   const stroke = 10;
@@ -338,6 +380,8 @@ function CityDetails({
   people,
   everyone,
   progressOf,
+  instruments,
+  employeeById,
   onBack,
   tall,
 }: {
@@ -346,10 +390,15 @@ function CityDetails({
   people: Map<string, ProjectAssignment["role"]>;
   everyone: number;
   progressOf: (p: Project) => number;
+  /** null when the user can't view instruments: no Instruments switch then. */
+  instruments: Instrument[] | null;
+  employeeById?: Map<string, Employee>;
   onBack: () => void;
   tall: boolean;
 }) {
   const navigate = useNavigate();
+  const [show, setShow] = useState<"projects" | "instruments">("projects");
+  const view = instruments ? show : "projects";
   const roles = ROLE_ORDER.map((r) => [r, [...people.values()].filter((x) => x === r).length] as const).filter(([, n]) => n > 0);
   const share = everyone ? (people.size / everyone) * 100 : 0;
   return (
@@ -386,6 +435,30 @@ function CityDetails({
         </div>
       </div>
 
+      {instruments && (
+        <div role="tablist" aria-label="Show in this city" className="mx-4 mt-3 grid grid-cols-2 gap-1 rounded-lg bg-muted/60 p-1">
+          {([
+            ["projects", FolderKanban, "Projects", group.projects.length],
+            ["instruments", Wrench, "Instruments", instruments.length],
+          ] as const).map(([k, Icon, label, n]) => (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={view === k}
+              onClick={() => setShow(k)}
+              className={cn(
+                "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-medium transition-colors",
+                view === k ? "bg-surface text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <Icon className="size-3.5" /> {label} <span className="tabular text-muted-foreground">{n}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {view === "projects" ? (
       <ul className={cn("mt-3 flex-1 space-y-2 overflow-y-auto px-4", tall ? "lg:max-h-[330px]" : "lg:max-h-[190px]")}>
         {group.projects.map((p) => {
           const pr = progressOf(p) * 100;
@@ -413,12 +486,79 @@ function CityDetails({
         })}
       </ul>
 
+      ) : (
+        <SiteInstruments instruments={instruments ?? []} projects={group.projects} employeeById={employeeById} tall={tall} />
+      )}
+
       <div className="p-4">
-        <Button variant="outline" className="w-full" onClick={() => navigate(`/projects?city=${encodeURIComponent(group.city)}`)}>
-          <List /> Open these {plural(group.projects.length, "project")} in the list
-        </Button>
+        {view === "projects" ? (
+          <Button variant="outline" className="w-full" onClick={() => navigate(`/projects?city=${encodeURIComponent(group.city)}`)}>
+            <List /> Open these {plural(group.projects.length, "project")} in the list
+          </Button>
+        ) : (
+          <Button
+            variant="outline"
+            className="w-full"
+            // One project: the Instruments list filtered to it. Several: the whole list, as it has no city filter.
+            onClick={() => navigate(group.projects.length === 1 ? `/instruments?project=${group.projects[0].id}` : "/instruments")}
+          >
+            <Wrench /> Open the Instruments list
+          </Button>
+        )}
       </div>
     </div>
+  );
+}
+
+/** Instruments out on this city's projects, with where they are, who has them and when calibration is due. */
+function SiteInstruments({ instruments, projects, employeeById, tall }: { instruments: Instrument[]; projects: Project[]; employeeById?: Map<string, Employee>; tall: boolean }) {
+  const projectById = new Map(projects.map((p) => [p.id, p]));
+  const overdue = instruments.filter((i) => calibrationState(i) === "overdue").length;
+  const soon = instruments.filter((i) => calibrationState(i) === "soon").length;
+  if (instruments.length === 0)
+    return (
+      <div className="mx-4 mt-3 flex flex-1 flex-col items-center justify-center rounded-lg border border-dashed p-6 text-center">
+        <Wrench className="size-5 text-muted-foreground" />
+        <p className="mt-2 text-sm font-medium text-foreground">No instruments here</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">None of this city's projects has an instrument assigned right now.</p>
+      </div>
+    );
+  return (
+    <>
+      <p className="mx-4 mt-3 text-xs text-muted-foreground">
+        {plural(instruments.length, "instrument")} on site
+        {overdue > 0 && <span className="font-medium text-danger"> · {overdue} calibration overdue</span>}
+        {soon > 0 && <span className="font-medium text-warning"> · {soon} due within 30 days</span>}
+      </p>
+      <ul className={cn("mt-2 flex-1 space-y-2 overflow-y-auto px-4", tall ? "lg:max-h-[330px]" : "lg:max-h-[190px]")}>
+        {instruments.map((i) => {
+          const p = i.assignedProjectId ? projectById.get(i.assignedProjectId) : undefined;
+          const holder = i.assignedEngineerId ? employeeById?.get(i.assignedEngineerId)?.name : undefined;
+          // The project is only worth naming when the city has more than one.
+          const where = projects.length > 1 ? p?.name : undefined;
+          return (
+            <li key={i.id}>
+              <Link to={p ? `/projects/${p.id}?tab=instruments` : "/instruments"} className="block rounded-lg border bg-surface p-2.5 transition-colors hover:bg-muted">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm leading-snug font-medium text-foreground">{i.name}</p>
+                    <p className="truncate text-xs text-muted-foreground">{i.code} · {i.category}</p>
+                  </div>
+                  <InstrumentStatusBadge status={i.status} />
+                </div>
+                {(where || holder) && (
+                  <p className="mt-1.5 flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+                    <Users className="size-3 shrink-0" />
+                    <span className="truncate">{[holder ? `With ${holder}` : null, where].filter(Boolean).join(" · ")}</span>
+                  </p>
+                )}
+                <CalibrationLine instrument={i} />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </>
   );
 }
 
@@ -426,12 +566,15 @@ function CityDetails({
 function CityList({
   groups,
   people,
+  kit,
   everyone,
   onPick,
   tall,
 }: {
   groups: CityGroup[];
   people: Map<string, Map<string, ProjectAssignment["role"]>>;
+  /** Instruments per city, or null when the user can't view instruments. */
+  kit: Map<string, Instrument[]> | null;
   everyone: number;
   onPick: (key: string) => void;
   tall: boolean;
@@ -442,7 +585,7 @@ function CityList({
       <div className="px-4 pt-3">
         <h3 className="text-sm font-semibold text-foreground">Cities</h3>
         <p className="text-xs text-muted-foreground">
-          {groups.length} {groups.length === 1 ? "city" : "cities"} · {everyone} {everyone === 1 ? "person" : "people"} on projects. Tap a city or a pin for its projects.
+          {groups.length} {groups.length === 1 ? "city" : "cities"} · {everyone} {everyone === 1 ? "person" : "people"} on projects. Tap a city or a pin for its projects{kit ? " and instruments" : ""}.
         </p>
       </div>
       {rows.length === 0 ? (
@@ -457,7 +600,10 @@ function CityList({
                   <span className="size-2.5 shrink-0 rounded-full" style={{ background: STATUS_COLOR[g.status] }} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-foreground">{g.city}</span>
-                    <span className="block text-xs text-muted-foreground">{plural(g.projects.length, "project")}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {plural(g.projects.length, "project")}
+                      {kit && <> · {plural(kit.get(g.key)?.length ?? 0, "instrument")}</>}
+                    </span>
                   </span>
                   <span className="w-24 shrink-0">
                     <span className="flex items-center justify-end gap-1 text-xs text-muted-foreground">

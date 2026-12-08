@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { Ban, MoreHorizontal, Pencil, Plus, Send, Undo2, Wrench, CheckCircle2, Hammer, FileCheck2 } from "lucide-react";
+import { Ban, MoreHorizontal, Pencil, Plus, Send, Undo2, Wrench, CheckCircle2, Hammer } from "lucide-react";
 import { useCurrentUser } from "@/auth/AuthContext";
 import { can } from "@/auth/permissions";
 import { useScopedData } from "@/hooks/useAppData";
@@ -18,9 +18,9 @@ import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown";
 import { AssignInstrumentDialog, INSTRUMENT_CATEGORIES, InstrumentFormDialog, ReturnInstrumentDialog } from "@/features/instruments/InstrumentDialogs";
+import { CalibrationLine } from "@/features/instruments/CalibrationLine";
 import { instrumentPerDayValue } from "@/domain/assumptions";
-import { addDays, todayISO } from "@/lib/dates";
-import { formatDate, formatINR, formatINRShort } from "@/lib/format";
+import { formatINR, formatINRShort } from "@/lib/format";
 import { includesText, sum } from "@/lib/utils";
 import type { Instrument, InstrumentStatus } from "@/types/models";
 
@@ -259,22 +259,5 @@ export function InstrumentsPage() {
         }
       />
     </div>
-  );
-}
-
-/**
- * "Calibration due 12 Mar 2027" from the renewal date: amber when it is due within 30 days, red once overdue.
- * With no renewal date, a certificate on file is still mentioned; with neither, nothing is shown.
- */
-function CalibrationLine({ instrument }: { instrument: Instrument }) {
-  const due = instrument.calibrationRenewalDate ?? null;
-  if (!due && !instrument.calibration) return null;
-  const today = todayISO();
-  const tone = !due ? "text-muted-foreground" : due < today ? "text-danger" : due <= addDays(today, 30) ? "text-warning" : "text-success";
-  const text = !due ? "Calibration certificate on file" : due < today ? `Calibration overdue since ${formatDate(due)}` : `Calibration due ${formatDate(due)}`;
-  return (
-    <p className={`mt-0.5 flex items-center gap-1 text-xs ${tone}`}>
-      <FileCheck2 className="size-3" /> {text}
-    </p>
   );
 }

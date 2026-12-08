@@ -306,7 +306,7 @@ function PortfolioDashboard() {
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <CardTitle className="flex items-center gap-2"><MapIcon className="size-4 text-primary" /> Where we're working</CardTitle>
-              <CardDescription>Projects by city and the people on them. Tap a city to see its projects.</CardDescription>
+              <CardDescription>Projects by city, the people on them and the instruments on site. Tap a city to see more.</CardDescription>
             </div>
             <Button asChild variant="ghost" size="sm">
               <Link to="/projects?view=map">Full map <ArrowRight /></Link>
@@ -323,6 +323,8 @@ function PortfolioDashboard() {
                 projects={projects.filter((p) => p.status !== "archived")}
                 assignments={data.assignments}
                 progressOf={(p) => perf.get(p.id)?.progress ?? 0}
+                instruments={can(user.role, "instrument.view") ? data.scopedInstruments : undefined}
+                employeeById={data.employeeById}
               />
             </Suspense>
           )}
