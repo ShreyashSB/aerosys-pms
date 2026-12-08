@@ -8,7 +8,7 @@ import type { CurrentUser } from '../auth/current-user.js';
 import { assertProjectAccess } from '../auth/project-access.js';
 import { findProject, isClosed } from '../projects/find-project.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
-import type { DeploymentQuery, InstrumentDto, InstrumentInput, IssueInput, StatusInput } from './instruments.dto.js';
+import type { DeploymentQuery, InstrumentDto, InstrumentInput, IssueInput, ReturnInput, StatusInput } from './instruments.dto.js';
 
 type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
 
@@ -122,12 +122,12 @@ export class InstrumentsService {
     return instrument;
   }
 
-  /** Back from site: close the open deployment. */
-  async returnInstrument(id: string): Promise<InstrumentDto> {
+  /** Back from site: close the open deployment, keeping the remark written on return. */
+  async returnInstrument(id: string, { remark }: ReturnInput): Promise<InstrumentDto> {
     return this.db.transaction(async (tx) => {
       const current = await this.get(id, tx);
       if (current.status !== 'assigned') throw new BadRequestException('This instrument is not out on a project');
-      await this.closeOpen(tx, id);
+      await this.closeOpen(tx, id, remark);
       await tx.update(instruments).set({ status: 'available' }).where(eq(instruments.id, id));
       return this.get(id, tx);
     });
@@ -143,10 +143,10 @@ export class InstrumentsService {
     });
   }
 
-  private closeOpen(tx: Tx, instrumentId: string) {
+  private closeOpen(tx: Tx, instrumentId: string, returnRemark = '') {
     return tx
       .update(instrumentDeployments)
-      .set({ returnedAt: todayIST() })
+      .set({ returnedAt: todayIST(), returnRemark })
       .where(and(eq(instrumentDeployments.instrumentId, instrumentId), isNull(instrumentDeployments.returnedAt)));
   }
 

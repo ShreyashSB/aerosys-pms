@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, ne } from 'drizzle-orm';
 import type { Database } from '../db/db.module.js';
 import {
   assignments,
@@ -266,6 +266,13 @@ export const AUDIT_ENTITIES = {
       .select()
       .from(instrumentDeployments)
       .where(and(eq(instrumentDeployments.instrumentId, id), isNull(instrumentDeployments.returnedAt)));
+    // The latest remark written when it came back to the store, so a return shows its remark in the history.
+    const [remarked] = await db
+      .select({ remark: instrumentDeployments.returnRemark })
+      .from(instrumentDeployments)
+      .where(and(eq(instrumentDeployments.instrumentId, id), ne(instrumentDeployments.returnRemark, '')))
+      .orderBy(desc(instrumentDeployments.returnedAt), desc(instrumentDeployments.updatedAt))
+      .limit(1);
     return {
       label: `${i.code} · ${i.name}`,
       projectId: null,
@@ -284,6 +291,7 @@ export const AUDIT_ENTITIES = {
         notes: i.notes,
         deployedTo: open ? await projectCode(db, open.projectId) : null,
         withEngineer: open ? await employeeName(db, open.engineerId) : null,
+        returnRemark: remarked?.remark ?? null,
       },
     };
   },

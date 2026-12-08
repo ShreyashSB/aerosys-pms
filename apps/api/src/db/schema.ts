@@ -366,6 +366,8 @@ export const instrumentDeployments = pgTable(
     engineerId: uuid('engineer_id').references(() => employees.id),
     assignedAt: date('assigned_at', { mode: 'string' }).notNull(),
     returnedAt: date('returned_at', { mode: 'string' }),
+    /** Written when the instrument comes back to the store, e.g. its condition or a missing accessory. */
+    returnRemark: text('return_remark').notNull().default(''),
     ...timestamps,
   },
   (t) => [
