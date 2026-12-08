@@ -246,6 +246,8 @@ export function ProjectsPage() {
             projects={rows}
             assignments={data.assignments}
             progressOf={(p) => data.perf.get(p.id)?.progress ?? 0}
+            instruments={can(user.role, "instrument.view") ? data.scopedInstruments : undefined}
+            employeeById={data.employeeById}
             canEdit={(p) => can(user.role, "project.edit") && canManageProject(user, p)}
             onPickCity={(p) => { setEditing(p); setFormOpen(true); }}
           />
