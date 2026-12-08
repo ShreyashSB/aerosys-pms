@@ -14,10 +14,15 @@ describe('permissions', () => {
     expect(can('site_engineer', 'log.create')).toBe(false);
   });
 
-  it('lets only Accounts record expenses, bills and invoices', () => {
+  it('lets Management and Accounts record expenses, bills and invoices', () => {
     for (const p of ['expense.create', 'bill.manage'] as const) {
-      expect(ROLES.filter((r) => can(r, p))).toEqual(['accounts']);
+      expect(ROLES.filter((r) => can(r, p))).toEqual(['management', 'accounts']);
     }
+  });
+
+  it('gives Management every permission any other role has', () => {
+    const all = new Set(Object.values(ROLE_PERMISSIONS).flat());
+    expect([...all].filter((p) => !can('management', p))).toEqual([]);
   });
 
   it('lets Management, PMs and Accounts add incentives, allowances and other project costs', () => {

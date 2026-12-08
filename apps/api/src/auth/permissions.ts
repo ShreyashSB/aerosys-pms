@@ -22,7 +22,7 @@ export type Permission =
   | 'log.create'
   | 'document.upload'
   | 'expense.viewAll'
-  | 'expense.create' // Accounts only: a recorded expense counts at once, there is no approval step
+  | 'expense.create' // Management and Accounts: a recorded expense counts at once, there is no approval step
   | 'instrument.view'
   | 'instrument.viewAll'
   | 'instrument.manage'
@@ -45,6 +45,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'instrument.view', 'instrument.viewAll', 'instrument.manage', 'engineer.view', 'engineer.manage',
     'employee.view', 'employee.manage', 'report.view', 'settings.manage', 'boq.edit', 'log.create', 'document.upload',
     'engineer.review', 'history.view', 'attendance.track', 'project.costs.edit',
+    'expense.create', 'bill.manage',
   ],
   project_manager: [
     'project.edit', 'project.progress', 'project.assign', 'finance.view',

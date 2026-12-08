@@ -34,7 +34,7 @@ export function ExpenseTable({
   const remove = useDeleteExpense();
   const [deleting, setDeleting] = useState<Expense | null>(null);
   const [viewing, setViewing] = useState<Expense | null>(null);
-  // Accounts records expenses, so Accounts also removes a wrong entry.
+  // Whoever can record expenses (Accounts, Management) can also remove a wrong entry.
   const canDelete = can(user.role, "expense.create");
 
   const columns: Column<Expense>[] = [

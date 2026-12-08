@@ -15,7 +15,7 @@ export type Permission =
   | "log.create"
   | "document.upload"
   | "expense.viewAll"
-  | "expense.create" // record an expense (Accounts only: recorded expenses count at once, no approval step)
+  | "expense.create" // record an expense (Management and Accounts: recorded expenses count at once, no approval step)
   | "instrument.view"
   | "instrument.viewAll"
   | "instrument.manage"
@@ -25,7 +25,7 @@ export type Permission =
   | "employee.manage"
   | "report.view"
   | "engineer.review" // rate engineers when a project closes
-  | "bill.manage" // add vendor bills and client invoices to a project (Accounts only)
+  | "bill.manage" // add vendor bills and client invoices to a project (Management and Accounts)
   | "attendance.track" // the attendance tracker page: see and mark who was present, where and when
   | "history.view" // the change history: who changed what, and when
   | "settings.manage";
@@ -38,6 +38,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "instrument.view", "instrument.viewAll", "instrument.manage", "engineer.view", "engineer.manage",
     "employee.view", "employee.manage", "report.view", "settings.manage", "boq.edit", "log.create", "document.upload",
     "engineer.review", "history.view", "attendance.track", "project.costs.edit",
+    "expense.create", "bill.manage",
   ],
   project_manager: [
     "project.edit", "project.progress", "project.assign", "finance.view",
@@ -60,7 +61,7 @@ export const ROLE_LABELS: Record<Role, string> = {
 };
 
 export const ROLE_DESCRIPTIONS: Record<Role, string> = {
-  management: "Full visibility of projects, costs, profitability, people and reports.",
+  management: "Full access: everything any other role can see or do.",
   project_manager: "Own projects, engineer assignments, daily logs and instruments.",
   site_engineer: "Assigned projects, progress updates and instruments.",
   accounts: "Records expenses, bills, invoices and project costs; employees and financial reports.",
