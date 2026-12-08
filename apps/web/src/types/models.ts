@@ -203,6 +203,8 @@ export interface ProjectInstrument {
   engineerId: ID | null;
   assignedAt: ISODate;
   returnedAt: ISODate | null;
+  /** Written when it came back to the store, e.g. its condition. Empty when none was given; missing on older demo data. */
+  returnRemark?: string;
 }
 
 /** Built-in project types; more can be added from the project form. */

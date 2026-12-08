@@ -1,0 +1,1 @@
+ALTER TABLE "instrument_deployments" ADD COLUMN "return_remark" text DEFAULT '' NOT NULL;

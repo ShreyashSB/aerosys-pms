@@ -9,7 +9,7 @@
  * History is kept under its own storage key, so "Reset demo data" and new
  * demo seeds leave it alone.
  */
-import type { AuditChange, AuditEntity, AuditEntry, Role } from "@/types/models";
+import type { AuditChange, AuditEntity, AuditEntry, ProjectInstrument, Role } from "@/types/models";
 import type { Database } from "./seed";
 import { addDays } from "@/lib/dates";
 import { marksOf } from "./demoMarks";
@@ -31,6 +31,12 @@ const STATUS: Record<string, string> = { on_site: "On site", off_site: "Off site
 const short = (text: string, max = 60) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
 const empName = (data: Database, id: string | null) => (id ? (data.employees.find((e) => e.id === id)?.name ?? null) : null);
 const projectCode = (data: Database, id: string | null) => (id ? (data.projects.find((p) => p.id === id)?.code ?? null) : null);
+/** The latest remark written when the instrument came back to the store, as the server's history shows it. */
+const lastReturnRemark = (data: Database, instrumentId: string) =>
+  data.projectInstruments
+    .filter((pi) => pi.instrumentId === instrumentId && pi.returnRemark)
+    // Later entries win a tie: two returns on one day keep the newer remark.
+    .reduce<ProjectInstrument | null>((best, pi) => (!best || (pi.returnedAt ?? "") >= (best.returnedAt ?? "") ? pi : best), null)?.returnRemark ?? null;
 const byId = <T extends { id: string }>(rows: T[]) => rows.map((r) => ({ id: r.id, sig: JSON.stringify(r) }));
 
 /** "Present · PRJ-2026-001 · 09:00–18:00 · late start", the same line the server's history writes. */
@@ -227,6 +233,7 @@ const TRACKED: Tracked[] = [
           notes: i.notes,
           deployedTo: projectCode(d, i.assignedProjectId),
           withEngineer: empName(d, i.assignedEngineerId),
+          returnRemark: lastReturnRemark(d, i.id),
         },
       };
     },

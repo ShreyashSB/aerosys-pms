@@ -162,7 +162,8 @@ export const useAssignInstrument = () =>
       instrumentService.assign(id, engineerId, projectId),
     [...INS, NOTIFS],
   );
-export const useReturnInstrument = () => useServiceMutation(instrumentService.returnInstrument, INS);
+export const useReturnInstrument = () =>
+  useServiceMutation(({ id, remark }: { id: string; remark: string }) => instrumentService.returnInstrument(id, remark), INS);
 export const useSetInstrumentStatus = () =>
   useServiceMutation(
     ({ id, status, notes }: { id: string; status: Parameters<typeof instrumentService.setStatus>[1]; notes?: string }) =>

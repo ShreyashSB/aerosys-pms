@@ -84,9 +84,19 @@ describe('Instruments, documents and reviews (e2e)', () => {
       expect(history.body.find((d: { projectId: string }) => d.projectId === projectId).returnedAt).toBe(todayIST());
     });
 
-    it('returns it, and blocks issuing one under maintenance', async () => {
-      const back = await api().post(`/api/instruments/${id}/return`).expect(201);
+    it('returns it with a remark, and blocks issuing one under maintenance', async () => {
+      await api().post(`/api/instruments/${id}/return`).send({ remark: 'x'.repeat(1001) }).expect(400);
+      const back = await api().post(`/api/instruments/${id}/return`).send({ remark: '  Probe cable frayed  ' }).expect(201);
       expect(back.body).toMatchObject({ status: 'available', assignedProjectId: null });
+      const history = await api().get(`/api/instrument-deployments?instrumentId=${id}`).expect(200);
+      const returned = history.body.find((d: { projectId: string }) => d.projectId === otherProjectId);
+      expect(returned).toMatchObject({ returnedAt: todayIST(), returnRemark: 'Probe cable frayed' });
+      // A move to another project closes the earlier deployment without a remark.
+      expect(history.body.find((d: { projectId: string }) => d.projectId === projectId).returnRemark).toBe('');
+      // The change history shows the remark against the return.
+      const [entry] = (await api().get('/api/history').query({ entity: 'instrument', entityId: id }).expect(200)).body.entries;
+      expect(entry.summary).toBe('Returned to the store');
+      expect(entry.changes).toContainEqual({ field: 'returnRemark', from: null, to: 'Probe cable frayed' });
       await api().post(`/api/instruments/${id}/return`).expect(400);
       const m = await api().patch(`/api/instruments/${id}/status`).send({ status: 'maintenance', notes: 'Sensor drift' }).expect(200);
       expect(m.body).toMatchObject({ status: 'maintenance', notes: 'Sensor drift' });

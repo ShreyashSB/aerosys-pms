@@ -28,6 +28,13 @@ export type InstrumentInput = z.infer<typeof InstrumentInputSchema>;
 export const IssueInputSchema = z.object({ engineerId: z.uuid(), projectId: z.uuid() });
 export type IssueInput = z.infer<typeof IssueInputSchema>;
 
+/** Body for POST /api/instruments/:id/return. The remark is optional; an empty body is fine. */
+export const ReturnInputSchema = z
+  .object({ remark: z.string().trim().max(1000, 'Remark must be 1000 characters or fewer').default('') })
+  .optional()
+  .transform((v) => v ?? { remark: '' });
+export type ReturnInput = z.infer<typeof ReturnInputSchema>;
+
 /** Body for PATCH /api/instruments/:id/status. */
 export const StatusInputSchema = z.object({ status: z.enum(SETTABLE_STATUSES), notes: z.string().trim().max(1000).optional() });
 export type StatusInput = z.infer<typeof StatusInputSchema>;

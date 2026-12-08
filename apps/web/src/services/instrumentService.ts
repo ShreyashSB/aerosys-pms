@@ -26,10 +26,13 @@ function validateInput(input: InstrumentInput) {
   if (input.calibration && input.calibration.size > 10 * 1024 * 1024) throw new ApiError("Calibration certificate must be smaller than 10 MB");
 }
 
-function closeOpenDeployment(data: Database, instrumentId: string) {
+function closeOpenDeployment(data: Database, instrumentId: string, returnRemark = "") {
   const today = todayISO();
   for (const pi of data.projectInstruments) {
-    if (pi.instrumentId === instrumentId && !pi.returnedAt) pi.returnedAt = today;
+    if (pi.instrumentId === instrumentId && !pi.returnedAt) {
+      pi.returnedAt = today;
+      pi.returnRemark = returnRemark;
+    }
   }
 }
 
@@ -115,12 +118,14 @@ export const instrumentService = {
   },
 
   // POST /api/instruments/:id/return
-  async returnInstrument(id: string): Promise<Instrument> {
+  async returnInstrument(id: string, remark = ""): Promise<Instrument> {
     await simulateLatency();
+    if (remark.trim().length > 1000) throw new ApiError("Remark must be 1000 characters or fewer");
     return db.write((data) => {
       const ins = data.instruments.find((i) => i.id === id);
       if (!ins) throw new ApiError("Instrument not found", 404);
-      closeOpenDeployment(data, id);
+      if (ins.status !== "assigned") throw new ApiError("This instrument is not out on a project");
+      closeOpenDeployment(data, id, remark.trim());
       ins.status = "available";
       ins.assignedEngineerId = null;
       ins.assignedProjectId = null;
