@@ -16,6 +16,7 @@
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
+    "sync:engine": "SYNC_ENGINE=1 vitest run src/engine/engine.spec.ts",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.scripts.json",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",

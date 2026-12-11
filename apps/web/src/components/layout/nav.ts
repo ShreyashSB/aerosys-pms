@@ -15,7 +15,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
   { to: "/projects", label: "Projects", icon: FolderKanban, labelFor: { site_engineer: "My Projects" } },
   { to: "/engineers", label: "Site Engineers", icon: HardHat, permission: "engineer.view" },
-  { to: "/expenses", label: "Expenses", icon: Receipt, labelFor: { site_engineer: "My Expenses", hr: "My Expenses" } },
+  { to: "/expenses", label: "Expenses", icon: Receipt, labelFor: { site_engineer: "Site Expenses", project_manager: "My Expenses" } },
   { to: "/instruments", label: "Instruments", icon: Wrench, permission: "instrument.view", labelFor: { site_engineer: "My Instruments" } },
   { to: "/employees", label: "Employees", icon: Users, permission: "employee.view" },
   { to: "/attendance", label: "Attendance", icon: CalendarCheck, permission: "attendance.track" },

@@ -31,6 +31,7 @@ import { daysBetween, todayISO } from "@/lib/dates";
 import { formatDate, formatINR, formatINRShort, formatNumber, formatPct, formatPerMd } from "@/lib/format";
 import { cn, sum } from "@/lib/utils";
 import type { Project } from "@/types/models";
+import type { Shares } from "@/domain/figures";
 
 // The map library is only downloaded when the dashboard map first shows.
 const ProjectMap = lazy(() => import("@/features/projects/ProjectMap").then((m) => ({ default: m.ProjectMap })));
@@ -59,6 +60,7 @@ function PortfolioDashboard() {
   const [showAllInsights, setShowAllInsights] = useState(false);
   const { portfolio: s, scopedProjects: projects, perf, health, isLoading, error, settings, insights } = data;
   const showFinance = can(user.role, "finance.view");
+  const showDetail = can(user.role, "finance.detail");
   // Calm and Lavender show the greeting and the financial numbers as one big header; the numbers are the same as the tiles.
   const calm = usesCalmLayout(useAppearance().style);
 
@@ -139,7 +141,7 @@ function PortfolioDashboard() {
         );
       },
     },
-    ...(showFinance
+    ...(showDetail
       ? [
           {
             key: "exp",
@@ -156,6 +158,10 @@ function PortfolioDashboard() {
               );
             },
           },
+        ]
+      : []),
+    ...(showFinance
+      ? [
           { key: "cost", header: "Total cost", align: "right" as const, sortValue: (r: Row) => r.f.costs.total, cell: (r: Row) => <span className="tabular">{formatINRShort(r.f.costs.total)}</span> },
           {
             key: "profit",
@@ -252,7 +258,7 @@ function PortfolioDashboard() {
         )}
         <KpiCard label="Man-days consumed" value={formatNumber(s.consumedManDays, 0)} sub={`of ${formatNumber(s.allottedManDays)} allotted`} loading={isLoading} />
         <KpiCard label="Idle man-days" value={formatNumber(s.idleManDays, 1)} health={idleH} sub={`${formatPct(idleShare, 1)} of consumed`} loading={isLoading} />
-        {showFinance && (
+        {showDetail && (
           <KpiCard label="Expense utilisation" value={formatPct(s.expenseUtilisation * 100, 0)} health={expH} sub={`${formatINRShort(s.consumedExpenses)} of ${formatINRShort(s.allottedExpenses)}`} loading={isLoading} />
         )}
         <KpiCard label="Project completion" value={formatPct(s.progress * 100, 0)} sub={`${s.activeCount} active · ${s.completedCount} completed`} loading={isLoading} />
@@ -262,6 +268,9 @@ function PortfolioDashboard() {
 
       {/* Portfolio trends: earned value over time and money in/out per week (finance roles, every style). */}
       {showFinance && <PortfolioTrends data={data} />}
+
+      {/* HR: each project's share of the portfolio, without rupees */}
+      {!showFinance && data.shares && <PortfolioShares rows={live.map((r) => r.p)} shares={data.shares} />}
 
       {/* Attention required */}
       <Card>
@@ -344,7 +353,7 @@ function PortfolioDashboard() {
             </CardDescription>
           </div>
           <div className="flex flex-wrap gap-1">
-            {(["all", "risk", "budget", "ppi"] as Filter[]).map((f) => (
+            {(["all", "risk", ...(showDetail ? ["budget"] : []), ...(showFinance ? ["ppi"] : [])] as Filter[]).map((f) => (
               <Button key={f} size="sm" variant={filter === f ? "default" : "outline"} onClick={() => setFilter(f)}>
                 {f === "all" ? "All" : f === "risk" ? `At risk (${atRisk.length})` : f === "budget" ? `Over budget (${overBudget.length})` : `Below baseline (${lowPpi.length})`}
               </Button>
@@ -367,7 +376,7 @@ function PortfolioDashboard() {
 
       {showFinance && (
         <div className="grid gap-6 xl:grid-cols-5">
-          <Card className="xl:col-span-3">
+          <Card className={showDetail ? "xl:col-span-3" : "xl:col-span-5"}>
             <CardHeader>
               <div>
                 <CardTitle>Earned value vs cost to date</CardTitle>
@@ -399,15 +408,17 @@ function PortfolioDashboard() {
               )}
             </CardContent>
           </Card>
-          <Card className="xl:col-span-2">
-            <CardHeader>
-              <div>
-                <CardTitle>What we are spending on</CardTitle>
-                <CardDescription>Portfolio cost to date by head</CardDescription>
-              </div>
-            </CardHeader>
-            <CardContent>{isLoading ? <Skeleton className="h-64" /> : <CostBreakdown costs={s.costs} />}</CardContent>
-          </Card>
+          {showDetail && (
+            <Card className="xl:col-span-2">
+              <CardHeader>
+                <div>
+                  <CardTitle>What we are spending on</CardTitle>
+                  <CardDescription>Portfolio cost to date by head</CardDescription>
+                </div>
+              </CardHeader>
+              <CardContent>{isLoading ? <Skeleton className="h-64" /> : <CostBreakdown costs={s.costs} />}</CardContent>
+            </Card>
+          )}
         </div>
       )}
 
@@ -417,7 +428,7 @@ function PortfolioDashboard() {
         settings={settings}
         onClose={() => setPnlOpen(false)}
         data={
-          pnlOpen
+          pnlOpen && showDetail
             ? {
                 title: `Portfolio · ${s.projectCount} projects`,
                 contractValue: s.contractValue,
@@ -554,5 +565,45 @@ function EngineerDashboard() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+/** For HR: each live project's share of the portfolio's manpower cost, total cost and revenue, in %. */
+function PortfolioShares({ rows, shares }: { rows: Project[]; shares: Shares }) {
+  const navigate = useNavigate();
+  const sorted = [...rows].sort((a, b) => (shares.manpower[b.id] ?? 0) - (shares.manpower[a.id] ?? 0));
+  return (
+    <Card>
+      <CardHeader>
+        <div>
+          <CardTitle>Share of the portfolio</CardTitle>
+          <CardDescription>Each active project's part of the company's manpower cost, total cost and revenue to date. Each column adds up to 100%.</CardDescription>
+        </div>
+      </CardHeader>
+      <CardContent className="px-0">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[560px] text-sm">
+            <thead className="text-xs uppercase tracking-wide text-muted-foreground">
+              <tr className="border-b">
+                <th className="px-5 py-2 text-left font-medium">Project</th>
+                <th className="px-3 py-2 text-right font-medium">Manpower cost</th>
+                <th className="px-3 py-2 text-right font-medium">Total cost</th>
+                <th className="px-5 py-2 text-right font-medium">Revenue</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {sorted.map((p) => (
+                <tr key={p.id} className="cursor-pointer hover:bg-muted/50" onClick={() => navigate(`/projects/${p.id}`)}>
+                  <td className="px-5 py-2.5 font-medium">{p.name}</td>
+                  <td className="px-3 py-2.5 text-right tabular">{formatPct(shares.manpower[p.id] ?? 0)}</td>
+                  <td className="px-3 py-2.5 text-right tabular">{formatPct(shares.cost[p.id] ?? 0)}</td>
+                  <td className="px-5 py-2.5 text-right tabular">{formatPct(shares.revenue[p.id] ?? 0)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

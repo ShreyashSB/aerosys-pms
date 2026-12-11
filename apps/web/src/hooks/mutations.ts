@@ -51,6 +51,8 @@ function useServiceMutation<TVars, TResult>(
       else if (update && "upsert" in update) upsertInList(qc, update.upsert, result);
       else if (update && "remove" in update) qc.setQueryData<Cached[]>(update.remove, (list) => list?.filter((x) => x.id !== update.id(vars)));
       for (const key of invalidate) void qc.invalidateQueries({ queryKey: key });
+      // Any change can move a project's figures, which the server works out from every record.
+      void qc.invalidateQueries({ queryKey: qk.figures });
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : "Something went wrong"),
   });

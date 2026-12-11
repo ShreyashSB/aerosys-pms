@@ -9,7 +9,7 @@ describe('permissions', () => {
   });
 
   it('gives a Site Lead only their instruments, and no project-wide view or money', () => {
-    expect(ROLE_PERMISSIONS.site_engineer).toEqual(['instrument.view']);
+    expect(ROLE_PERMISSIONS.site_engineer).toEqual(['instrument.view', 'engineer.review']);
   });
 
   it('lets only Admin manage logins', () => {
@@ -20,8 +20,9 @@ describe('permissions', () => {
     expect(ROLES.filter((r) => can(r, 'employee.manage'))).toEqual(['management', 'hr']);
   });
 
-  it('keeps project money away from HR', () => {
-    for (const p of ['finance.view', 'expense.viewAll', 'bill.manage', 'report.view', 'history.view'] as const) expect(can('hr', p)).toBe(false);
+  it('shows HR people costs but not project money', () => {
+    for (const p of ['finance.view', 'finance.detail', 'bill.manage', 'history.view'] as const) expect(can('hr', p)).toBe(false);
+    for (const p of ['finance.people', 'manpower.share', 'expense.viewAll', 'rates.view'] as const) expect(can('hr', p)).toBe(true);
   });
 
   it('shows every project to every role except Site Leads', () => {
@@ -39,7 +40,7 @@ describe('permissions', () => {
     expect([...all].filter((p) => !can('management', p))).toEqual([]);
   });
 
-  it('lets Management, PMs and Accounts add incentives, allowances and other project costs', () => {
-    expect(ROLES.filter((r) => can(r, 'project.costs.edit'))).toEqual(['management', 'project_manager', 'accounts']);
+  it('lets Management and Accounts add other project costs', () => {
+    expect(ROLES.filter((r) => can(r, 'project.costs.edit'))).toEqual(['management', 'accounts']);
   });
 });

@@ -42,6 +42,7 @@ export function CostsTab({
   settings,
   costs,
   canEdit,
+  detail,
   onExplain,
 }: {
   project: Project;
@@ -49,6 +50,8 @@ export function CostsTab({
   settings: AppSettings;
   costs: ProjectCost[];
   canEdit: boolean;
+  /** Budget, cost engine and P&L (Admin). Without it (HR) only the people costs show. */
+  detail: boolean;
   onExplain: (k: MetricKey) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -62,8 +65,41 @@ export function CostsTab({
     { label: "Total cost", allotted: p.budget, consumed: p.costs.total, fmt: formatINR, health: costHealth(p) },
   ];
 
+  const people: Array<[string, number]> = [
+    ["Wages (man-days × daily rate)", p.costs.wages],
+    ["Daily allowance (DA)", p.costs.da],
+    ["Incentives, accommodation, travel, electricity", p.costs.allowances],
+    ["Expenses", p.costs.expenses],
+  ];
+
   return (
     <div className="space-y-6">
+      {!detail && (
+        <Card>
+          <CardHeader>
+            <div>
+              <CardTitle>People costs to date</CardTitle>
+              <CardDescription>What this project has cost in wages, allowances and expenses. Project totals are on the dashboard as shares.</CardDescription>
+            </div>
+            {canEdit && <Button size="sm" onClick={() => setOpen(true)}><Plus /> Add cost</Button>}
+          </CardHeader>
+          <CardContent className="px-0">
+            <ul className="divide-y text-sm">
+              {people.map(([label, v]) => (
+                <li key={label} className="flex items-center justify-between gap-3 px-5 py-2.5">
+                  <span>{label}</span>
+                  <span className="font-medium tabular">{formatINR(v)}</span>
+                </li>
+              ))}
+              <li className="flex items-center justify-between gap-3 bg-muted/30 px-5 py-2.5 font-semibold">
+                <span>People costs</span>
+                <span className="tabular">{formatINR(people.reduce((s, [, v]) => s + v, 0))}</span>
+              </li>
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+      {detail && <>
       <Card>
         <CardHeader>
           <div>
@@ -195,6 +231,7 @@ export function CostsTab({
           </CardContent>
         </Card>
       </div>
+      </>}
 
       <Card>
         <CardHeader>

@@ -125,11 +125,10 @@ describe('Auth and roles (e2e)', () => {
     const byAdmin = await admin().post('/api/expenses').send(claim).expect(201);
     await admin().delete(`/api/expenses/${byAdmin.body.id}`).expect(204);
     await admin().post(`/api/projects/${projectId}/bills`).send({ kind: 'vendor_bill', number: `B-${run}-M`, party: 'Daikin', amount: 1000, date: '2026-02-03' }).expect(201);
-    // Project costs (incentives, allowances, …): Management and Accounts anywhere, a PM on their own projects only, never a site engineer.
+    // Project costs (incentives, allowances, …): Management and Accounts only, not a Lead or a Site Lead.
     const cost = { type: 'incentive', amount: 1000, date: '2026-02-03' };
     await engineer.api().post(`/api/projects/${projectId}/costs`).send(cost).expect(403);
-    await pm.api().post(`/api/projects/${otherProject}/costs`).send(cost).expect(403);
-    await pm.api().post(`/api/projects/${projectId}/costs`).send(cost).expect(201);
+    await pm.api().post(`/api/projects/${projectId}/costs`).send(cost).expect(403);
     await admin().post(`/api/projects/${otherProject}/costs`).send(cost).expect(201);
     await accounts().post(`/api/projects/${otherProject}/costs`).send(cost).expect(201);
     // Accounts records for anyone, on any project, and can remove a wrong entry.

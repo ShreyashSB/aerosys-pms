@@ -1,5 +1,6 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Put, Query } from '@nestjs/common';
+import { Body, Controller, ForbiddenException, Get, Param, ParseUUIDPipe, Put, Query } from '@nestjs/common';
 import { Allow, User, type CurrentUser } from '../auth/current-user.js';
+import { can } from '../auth/permissions.js';
 import { ReadScopeService } from '../auth/read-scope.js';
 import { ProjectScope } from '../auth/project-access.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
@@ -25,7 +26,10 @@ export class ReviewsController {
     @Query('employeeId', optionalUuid) employeeId?: string,
   ): Promise<EngineerReview[]> {
     const scope = await this.scopes.for(user);
-    return scope.reviews ? scope.filter(await this.reviews.list({ projectId, employeeId })) : [];
+    if (scope.reviews) return scope.filter(await this.reviews.list({ projectId, employeeId }));
+    // A Site Lead reviews their team: they see their projects' reviews, but not the ones about themselves.
+    if (can(user.role, 'engineer.review')) return scope.filter(await this.reviews.list({ projectId, employeeId })).filter((r) => r.employeeId !== user.employeeId);
+    return [];
   }
 
   /** PUT /api/projects/:projectId/reviews */
@@ -38,6 +42,7 @@ export class ReviewsController {
     @Param('projectId', ParseUUIDPipe) projectId: string,
     @Body(new ZodValidationPipe(ReviewsInputSchema)) body: ReviewsInput,
   ): Promise<EngineerReview[]> {
+    if (body.reviews.some((r) => r.employeeId === user.employeeId)) throw new ForbiddenException('You cannot review yourself');
     return this.reviews.saveForProject(projectId, body, user.employeeId);
   }
 }

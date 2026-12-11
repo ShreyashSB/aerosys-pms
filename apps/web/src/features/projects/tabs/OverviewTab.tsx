@@ -18,6 +18,7 @@ export function OverviewTab({
   perf: p,
   settings,
   showFinance,
+  showDetail,
   onExplain,
   onOpenPnl,
   onOpenLog,
@@ -28,6 +29,8 @@ export function OverviewTab({
   perf: ProjectPerformance;
   settings: AppSettings;
   showFinance: boolean;
+  /** Cost heads, expenses and budget (Admin); a Lead sees the totals. */
+  showDetail: boolean;
   onExplain: (k: MetricKey) => void;
   onOpenPnl: () => void;
   onOpenLog: (logId: string) => void;
@@ -78,7 +81,7 @@ export function OverviewTab({
           sub={p.consumedManDays ? `${formatPct(idleShare, 0)} of consumed` : undefined}
           onClick={() => onExplain("idle")}
         />
-        {showFinance && (
+        {showDetail && (
           <KpiCard
             label="Expenses consumed"
             value={formatINRShort(p.consumedExpenses)}
@@ -91,9 +94,9 @@ export function OverviewTab({
 
       {showFinance && (
         <div className="grid gap-6 xl:grid-cols-5">
-          {/* Financial health – clickable P&L */}
-          <Card className={cn("self-start xl:col-span-2", profit.tone !== "good" && cn("border-l-4", TONE_CLASSES[profit.tone].border))}>
-            <button type="button" onClick={onOpenPnl} className={cn("group block w-full p-5 text-left cursor-pointer", profit.tone === "good" && "pl-[23px]")} aria-label="Open profit and loss breakdown">
+          {/* Financial health – clickable P&L (a Lead sees the totals, without the breakdown) */}
+          <Card className={cn("self-start", showDetail ? "xl:col-span-2" : "xl:col-span-5", profit.tone !== "good" && cn("border-l-4", TONE_CLASSES[profit.tone].border))}>
+            <button type="button" onClick={showDetail ? onOpenPnl : undefined} disabled={!showDetail} className={cn("group block w-full p-5 text-left", showDetail && "cursor-pointer", profit.tone === "good" && "pl-[23px]")} aria-label="Open profit and loss breakdown">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="text-sm font-semibold">Financial health</p>
@@ -111,13 +114,15 @@ export function OverviewTab({
                 <div><dt className="text-xs text-muted-foreground">Actual cost to date</dt><dd className="font-medium tabular">{formatINRShort(p.costs.total)}</dd></div>
                 <div><dt className="text-xs text-muted-foreground">Projected final cost</dt><dd className="font-medium tabular">{formatINRShort(p.finalCost)}</dd></div>
               </dl>
-              <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary group-hover:underline">
-                View P&L breakdown <ArrowRight className="size-4" />
-              </span>
+              {showDetail && (
+                <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary group-hover:underline">
+                  View P&L breakdown <ArrowRight className="size-4" />
+                </span>
+              )}
             </button>
           </Card>
 
-          <Card className="xl:col-span-3">
+          {showDetail && <Card className="xl:col-span-3">
             <CardHeader>
               <div>
                 <CardTitle>Where the money is going</CardTitle>
@@ -127,7 +132,7 @@ export function OverviewTab({
             <CardContent>
               <CostBreakdown costs={p.costs} budget={p.budget} onSelect={(h) => onExplain(h as MetricKey)} />
             </CardContent>
-          </Card>
+          </Card>}
         </div>
       )}
 
@@ -147,7 +152,7 @@ export function OverviewTab({
           </div>
         </CardHeader>
         <CardContent className="px-0 pb-2">
-          <DailyActivitySummary projectId={project.id} limit={5} onOpen={onOpenLog} showCost={showFinance} />
+          <DailyActivitySummary projectId={project.id} limit={5} onOpen={onOpenLog} showCost={showDetail} />
         </CardContent>
       </Card>
 

@@ -11,6 +11,7 @@ import { DbModule } from './db/db.module.js';
 import { DocumentsModule } from './documents/documents.module.js';
 import { EmployeesModule } from './employees/employees.module.js';
 import { ExpensesModule } from './expenses/expenses.module.js';
+import { FiguresModule } from './figures/figures.module.js';
 import { HealthModule } from './health/health.module.js';
 import { InstrumentsModule } from './instruments/instruments.module.js';
 import { LookupsModule } from './lookups/lookups.module.js';
@@ -47,6 +48,7 @@ import { UsersModule } from './users/users.module.js';
     DocumentsModule,
     ReviewsModule,
     SiteAttendanceModule,
+    FiguresModule,
   ],
 })
 export class AppModule {}

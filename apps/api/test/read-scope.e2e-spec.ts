@@ -96,14 +96,43 @@ describe('Read scoping (e2e)', () => {
     expect(employees.every((e) => e.dailyCost === 0)).toBe(true);
   });
 
-  it('leaves the other roles their full view', async () => {
-    for (const api of [admin, accounts, pm.api]) {
+  it('leaves Admin the full view and Leads the project money', async () => {
+    for (const api of [admin, pm.api]) {
       expect(ids((await api().get('/api/boq-items').expect(200)).body)).toEqual([mine, other].sort());
       expect((await api().get(`/api/projects/${other}`).expect(200)).body.contractValue).toBe(1000000);
-      expect(ids((await api().get('/api/bills').expect(200)).body)).toEqual([mine, other].sort());
     }
-    const employees = (await pm.api().get('/api/employees').expect(200)).body as Array<{ id: string; dailyCost: number }>;
+    expect(ids((await admin().get('/api/bills').expect(200)).body)).toEqual([mine, other].sort());
+    const employees = (await admin().get('/api/employees').expect(200)).body as Array<{ id: string; dailyCost: number }>;
     expect(employees.find((e) => e.id === engineer.employeeId)!.dailyCost).toBe(1000);
+  });
+
+  it('shows a Lead the project totals but not the budget, vendor bills or expense lines', async () => {
+    const p = (await pm.api().get(`/api/projects/${mine}`).expect(200)).body;
+    expect(p).toMatchObject({ contractValue: 1000000, estimatedCost: 0, allottedExpenses: 0 });
+    // A Lead's edit keeps the budget they can't see.
+    const { id: _id, ...edit } = p;
+    await pm.api().put(`/api/projects/${mine}`).send({ ...edit, site: `New site ${run}` }).expect(200);
+    expect((await admin().get(`/api/projects/${mine}`).expect(200)).body).toMatchObject({ estimatedCost: 780000, allottedExpenses: 50000 });
+    // Invoices raised to the client, never vendor bills.
+    await accounts().post(`/api/projects/${other}/bills`).send({ kind: 'client_invoice', number: `INV-${run}`, party: 'Client', amount: 250000, date: '2026-02-10' }).expect(201);
+    const bills = (await pm.api().get('/api/bills').expect(200)).body as Array<{ kind: string; projectId: string }>;
+    expect(bills.some((b) => b.projectId === other && b.kind === 'client_invoice')).toBe(true);
+    expect(bills.every((b) => b.kind === 'client_invoice')).toBe(true);
+    expect((await pm.api().get('/api/project-costs').expect(200)).body).toEqual([]);
+    const figures = (await pm.api().get('/api/figures').expect(200)).body;
+    expect(figures.level).toBe('totals');
+    expect(figures.shares).toBeNull();
+    expect(figures.perf[mine].costs.total).toBeGreaterThan(0);
+    expect(figures.perf[mine].costs.wages).toBe(0);
+  });
+
+  it('gives Accounts the bills and the cost lines it records, but no project money', async () => {
+    expect(ids((await accounts().get('/api/bills').expect(200)).body)).toEqual([mine, other].sort());
+    expect((await accounts().get(`/api/projects/${other}`).expect(200)).body.contractValue).toBe(0);
+    const figures = (await accounts().get('/api/figures').expect(200)).body;
+    expect(figures.level).toBe('none');
+    expect(figures.perf[mine].costs.total).toBe(0);
+    expect(figures.perf[mine].contractValue).toBe(0);
   });
 
   it('sends a Site Lead BOQ shares instead of rates, so progress works without rupees', async () => {
@@ -144,16 +173,51 @@ describe('Read scoping (e2e)', () => {
     await hr.api().post('/api/employees').send(person).expect(201);
   });
 
-  it('shows HR every project but no project money', async () => {
+  it('shows HR every project and people costs in rupees, but project money only as shares', async () => {
     const api = hr.api;
     const projects = (await api().get('/api/projects').expect(200)).body as Array<{ id: string; contractValue: number }>;
     expect(projects.map((p) => p.id)).toEqual(expect.arrayContaining([mine, other]));
     expect(projects.every((p) => p.contractValue === 0)).toBe(true);
     expect((await api().get('/api/bills').expect(200)).body).toEqual([]);
-    expect((await api().get('/api/project-costs').expect(200)).body).toEqual([]);
-    expect((await api().get('/api/expenses').expect(200)).body).toEqual([]);
+    // Allowances yes, sub-contract and hire no.
+    await accounts().post(`/api/projects/${mine}/costs`).send({ type: 'accommodation', amount: 4000, date: '2026-02-04' }).expect(201);
+    await accounts().post(`/api/projects/${mine}/costs`).send({ type: 'hire', description: 'Crane', amount: 9000, date: '2026-02-04' }).expect(201);
+    const costs = (await api().get(`/api/project-costs?projectId=${mine}`).expect(200)).body as Array<{ type: string }>;
+    expect(costs.map((c) => c.type)).toEqual(['accommodation']);
+    expect(ids((await api().get('/api/expenses').expect(200)).body)).toEqual([mine, other].sort());
     // HR keeps rates: they enter them.
     const employees = (await api().get('/api/employees').expect(200)).body as Array<{ id: string; dailyCost: number }>;
     expect(employees.find((e) => e.id === engineer.employeeId)!.dailyCost).toBe(1000);
+    const figures = (await api().get('/api/figures').expect(200)).body;
+    expect(figures.level).toBe('people');
+    expect(figures.weekly).toEqual([]);
+    expect(figures.perf[mine].costs.wages).toBeGreaterThan(0);
+    expect(figures.perf[mine].costs.total).toBe(0);
+    expect(figures.perf[mine].contractValue).toBe(0);
+    // Each share is rounded to 0.1%, so the sum lands near 100.
+    const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0);
+    for (const kind of ['manpower', 'cost'] as const) expect(Math.abs(sum(figures.shares[kind]) - 100)).toBeLessThan(2);
+    expect(Object.keys(figures.shares.revenue)).toEqual(expect.arrayContaining([mine, other]));
+  });
+
+  it('shows a Site Lead every expense on their sites and lets them review their team, not themselves', async () => {
+    await accounts().post('/api/expenses').send({ projectId: mine, employeeId: pm.employeeId, category: 'Travel', amount: 500, date: '2026-02-05' }).expect(201);
+    const expenses = (await engineer.api().get('/api/expenses').expect(200)).body as Array<{ projectId: string; employeeId: string }>;
+    expect(expenses.some((e) => e.projectId === mine && e.employeeId === pm.employeeId)).toBe(true);
+    expect(expenses.every((e) => e.projectId === mine || e.employeeId === engineer.employeeId)).toBe(true);
+    const figures = (await engineer.api().get('/api/figures').expect(200)).body;
+    expect(Object.keys(figures.perf)).toEqual([mine]);
+    expect(figures.perf[mine].costs.total).toBe(0);
+
+    await admin().post(`/api/projects/${mine}/assignments`).send({ employeeId: stranger, role: 'Technician', allocation: 100, startDate: '2026-01-05' }).expect(201);
+    await admin().patch(`/api/projects/${mine}/status`).send({ status: 'completed' }).expect(200);
+    const review = (employeeId: string) => ({ reviews: [{ employeeId, rating: 4, comments: 'Good' }] });
+    const saved = await engineer.api().put(`/api/projects/${mine}/reviews`).send(review(stranger));
+    expect(saved.status, JSON.stringify(saved.body)).toBe(200);
+    await engineer.api().put(`/api/projects/${mine}/reviews`).send(review(engineer.employeeId)).expect(403);
+    await engineer.api().put(`/api/projects/${other}/reviews`).send(review(stranger)).expect(403);
+    await pm.api().put(`/api/projects/${mine}/reviews`).send(review(engineer.employeeId)).expect(200);
+    const seen = (await engineer.api().get('/api/engineer-reviews').expect(200)).body as Array<{ employeeId: string }>;
+    expect(seen.map((r) => r.employeeId)).toEqual([stranger]);
   });
 });

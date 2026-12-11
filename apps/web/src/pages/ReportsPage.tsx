@@ -2,6 +2,8 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { BarChart3, Download, HardHat, MapPinned, Receipt, TrendingUp } from "lucide-react";
 import { useAppData } from "@/hooks/useAppData";
+import { useCurrentUser } from "@/auth/AuthContext";
+import { can } from "@/auth/permissions";
 import { PageHeader } from "@/components/common/PageHeader";
 import { DataTable, type Column } from "@/components/common/DataTable";
 import { FilterBar } from "@/components/common/FilterBar";
@@ -30,7 +32,16 @@ type ProjectRow = { p: Project; f: ProjectPerformance; value: number; cost: numb
 
 export function ReportsPage() {
   const data = useAppData();
-  const [tab, setTab] = useState("performance");
+  const { user } = useCurrentUser();
+  // Which reports a role gets: project money for Admin and Lead, expense lines and DA for Admin and HR.
+  const shown = {
+    performance: can(user.role, "finance.view"),
+    expenses: can(user.role, "expense.viewAll"),
+    utilisation: true,
+    profitability: can(user.role, "finance.view"),
+    da: can(user.role, "rates.view") || can(user.role, "finance.people"),
+  };
+  const [tab, setTab] = useState<string>(() => (Object.keys(shown) as Array<keyof typeof shown>).find((k) => shown[k])!);
   const [status, setStatus] = useState("");
   const [manager, setManager] = useState("");
   const [exCategory, setExCategory] = useState("");
@@ -234,11 +245,11 @@ export function ReportsPage() {
       />
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
-          <TabsTrigger value="performance"><BarChart3 /> Project performance</TabsTrigger>
-          <TabsTrigger value="expenses"><Receipt /> Expense report</TabsTrigger>
+          {shown.performance && <TabsTrigger value="performance"><BarChart3 /> Project performance</TabsTrigger>}
+          {shown.expenses && <TabsTrigger value="expenses"><Receipt /> Expense report</TabsTrigger>}
           <TabsTrigger value="utilisation"><HardHat /> Engineer utilisation</TabsTrigger>
-          <TabsTrigger value="profitability"><TrendingUp /> Profitability</TabsTrigger>
-          <TabsTrigger value="da"><MapPinned /> Daily allowance</TabsTrigger>
+          {shown.profitability && <TabsTrigger value="profitability"><TrendingUp /> Profitability</TabsTrigger>}
+          {shown.da && <TabsTrigger value="da"><MapPinned /> Daily allowance</TabsTrigger>}
         </TabsList>
         <TabsContent value="performance">
           {projectFilters}
