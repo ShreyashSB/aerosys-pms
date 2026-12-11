@@ -23,8 +23,24 @@ export const BILL_KIND_LABEL: Record<BillKind, string> = { vendor_bill: "Vendor 
 /**
  * Bills and invoices that Accounts enters against a project. Vendor bills add
  * to the project's cost; client invoices track how much has been billed.
+ * Admin sees everything; a Lead sees the client invoices and the billing
+ * totals; Accounts sees the list they keep, without the project's totals.
  */
-export function BillsTab({ project, perf: p, canManage }: { project: Project; perf: ProjectPerformance; canManage: boolean }) {
+export function BillsTab({
+  project,
+  perf: p,
+  canManage,
+  showTotals,
+  showVendor,
+}: {
+  project: Project;
+  perf: ProjectPerformance;
+  canManage: boolean;
+  /** Earned value and invoiced to date (Admin, Lead). */
+  showTotals: boolean;
+  /** Vendor bills and their total (Admin). */
+  showVendor: boolean;
+}) {
   const data = useAppData();
   const del = useDeleteBill();
   const [adding, setAdding] = useState<BillKind | null>(null);
@@ -34,7 +50,7 @@ export function BillsTab({ project, perf: p, canManage }: { project: Project; pe
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      {showTotals && <div className={showVendor ? "grid grid-cols-2 gap-3 md:grid-cols-4" : "grid grid-cols-2 gap-3 md:grid-cols-3"}>
         <StatCard label="Invoiced to client" value={formatINR(p.invoicedToDate)} hint={`${bills.filter((b) => b.kind === "client_invoice").length} invoices`} />
         <StatCard label="Earned value" value={formatINR(p.earnedValue)} hint="Work order value × progress" />
         <StatCard
@@ -42,8 +58,8 @@ export function BillsTab({ project, perf: p, canManage }: { project: Project; pe
           value={formatINR(Math.max(0, p.earnedValue - p.invoicedToDate))}
           hint={p.invoicedToDate > p.earnedValue ? "Invoiced ahead of progress" : "Earned but not billed"}
         />
-        <StatCard label="Vendor bills" value={formatINR(vendorTotal)} hint="Counted in project cost" />
-      </div>
+        {showVendor && <StatCard label="Vendor bills" value={formatINR(vendorTotal)} hint="Counted in project cost" />}
+      </div>}
 
       {canManage && (
         <div className="flex flex-wrap justify-end gap-2">

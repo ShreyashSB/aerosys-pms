@@ -1,10 +1,10 @@
-import { useMemo } from "react";
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Calculator } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { HealthBadge } from "@/components/common/Health";
-import { useAppData } from "@/hooks/useAppData";
-import { performanceSeries, type ProjectPerformance } from "@/domain/performance";
+import { useAppData, useProjectSeries } from "@/hooks/useAppData";
+import type { ProjectPerformance } from "@/domain/performance";
+import type { SeriesPoint } from "@/domain/figures";
 import { costHealth, expenseHealth, idleHealth, manDayHealth, profitHealth, progressHealth, runningPpiHealth, TONE_CLASSES, type Health } from "@/domain/health";
 import { formatDate, formatINR, formatINRShort, formatNumber, formatPct, formatPerMd } from "@/lib/format";
 import { parseISODate } from "@/lib/dates";
@@ -18,17 +18,20 @@ export function PerformanceTab({
   project,
   perf: p,
   showFinance,
+  showDetail,
   onExplain,
   onOpenPnl,
 }: {
   project: Project;
   perf: ProjectPerformance;
   showFinance: boolean;
+  /** Expenses and budget (Admin); a Lead sees the totals only. */
+  showDetail: boolean;
   onExplain: (k: MetricKey) => void;
   onOpenPnl: () => void;
 }) {
   const data = useAppData();
-  const series = useMemo(() => performanceSeries(project, data.index, data.settings), [project, data.index, data.settings]);
+  const { series } = useProjectSeries(project);
   const rPpiH = runningPpiHealth(p);
   const idleShare = p.consumedManDays ? (p.idleManDays / p.consumedManDays) * 100 : 0;
   const reasons = Object.entries(p.idleByReason).sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0));
@@ -41,7 +44,7 @@ export function PerformanceTab({
     { label: "Progress", planned: p.expectedProgress * 100, actual: p.progress * 100, fmt: (n) => formatPct(n), health: progressHealth(p, project), note: "Linear plan to date vs BOQ execution", lowerIsBetter: false, key: "progress" },
     { label: "Man-day consumption", planned: p.plannedManDaysToDate, actual: p.consumedManDays, fmt: (n) => `${formatNumber(n, 0)} MD`, health: manDayHealth(p), note: "Planned to date vs consumed", lowerIsBetter: true, key: "manDays" },
   ];
-  if (showFinance) {
+  if (showDetail) {
     planRows.push(
       { label: "Expenses", planned: p.plannedExpensesToDate, actual: p.consumedExpenses, fmt: formatINRShort, health: expenseHealth(p), note: "Planned to date vs recorded", lowerIsBetter: true, key: "expenses" },
       { label: "Total cost", planned: p.budget * p.expectedProgress, actual: p.costs.total, fmt: formatINRShort, health: costHealth(p), note: "Budget to date vs actual cost", lowerIsBetter: true },
@@ -159,8 +162,8 @@ export function PerformanceTab({
             <Metric label="Idle MD" value={`${formatNumber(p.idleManDays, 1)} MD (${formatPct(idleShare, 0)})`} tone={idleHealth(p)} onClick={() => onExplain("idle")} />
             {showFinance && (
               <>
-                <Metric label="Expense utilisation" value={formatPct(p.expenseUtilisation * 100)} tone={expenseHealth(p)} onClick={() => onExplain("expenses")} />
-                <Metric label="Cost to date" value={formatINRShort(p.costs.total)} tone={costHealth(p)} onClick={onOpenPnl} />
+                {showDetail && <Metric label="Expense utilisation" value={formatPct(p.expenseUtilisation * 100)} tone={expenseHealth(p)} onClick={() => onExplain("expenses")} />}
+                <Metric label="Cost to date" value={formatINRShort(p.costs.total)} tone={showDetail ? costHealth(p) : undefined} onClick={onOpenPnl} />
                 <Metric label="Earned value" value={formatINRShort(p.earnedValue)} onClick={() => onExplain("runningPpi")} />
                 <Metric label="Projected final cost" value={`${formatINRShort(p.finalCost)}*`} onClick={onOpenPnl} />
                 <Metric label="Projected profit" value={`${formatINRShort(p.finalProfit)}*`} tone={profitHealth(p.finalMarginPct, data.settings)} onClick={() => onExplain("projectedProfit")} />
@@ -249,8 +252,6 @@ function Metric({ label, value, tone, onClick }: { label: string; value: string;
     <div>{inner}</div>
   );
 }
-
-type SeriesPoint = ReturnType<typeof performanceSeries>[number];
 
 function TrendChart({
   data,

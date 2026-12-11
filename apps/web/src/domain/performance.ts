@@ -9,7 +9,7 @@
  *
  * All business formulas come from `assumptions.ts`.
  */
-import { addDays, daysBetween, minDate, todayISO } from "@/lib/dates";
+import { daysBetween, minDate, todayISO } from "@/lib/dates";
 import type {
   AppSettings,
   BoqExecution,
@@ -417,29 +417,6 @@ export function computeProjectPerformance(
     elapsedDays,
     totalDays,
   };
-}
-
-/** Weekly cumulative series for trend charts (earned value vs cost, MD plan vs actual). */
-export function performanceSeries(project: Project, idx: PerformanceIndex, settings: AppSettings, points = 16) {
-  const today = todayISO();
-  const end = minDate(project.status === "completed" ? project.endDate : today, today);
-  const span = daysBetween(project.startDate, end);
-  if (span <= 0) return [];
-  const out: Array<{ date: string; earnedValue: number; cost: number; consumedMd: number; plannedMd: number; progress: number; expected: number }> = [];
-  for (let i = 1; i <= points; i++) {
-    const asOf = addDays(project.startDate, Math.round((span * i) / points));
-    const p = computeProjectPerformance(project, idx, settings, asOf);
-    out.push({
-      date: asOf,
-      earnedValue: Math.round(p.earnedValue),
-      cost: Math.round(p.costs.total),
-      consumedMd: Math.round(p.consumedManDays),
-      plannedMd: Math.round(p.plannedManDaysToDate),
-      progress: Math.round(p.progress * 1000) / 10,
-      expected: Math.round(p.expectedProgress * 1000) / 10,
-    });
-  }
-  return out;
 }
 
 // ---------------------------------------------------------------- portfolio

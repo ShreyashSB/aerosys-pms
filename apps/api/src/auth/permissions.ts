@@ -17,10 +17,14 @@ export type Permission =
   | 'project.viewAll' // every project; without it, only projects you are on the team of
   | 'project.create'
   | 'project.edit'
+  | 'project.status' // change a project's status and city
   | 'project.delete'
   | 'project.assign'
   | 'project.costs.edit'
-  | 'finance.view'
+  | 'finance.view' // per project: work order value, BOQ rates, revenue, total cost, profit or loss
+  | 'finance.detail' // the cost breakdown behind those totals: cost heads, expense and cost lines, bills, budget
+  | 'finance.people' // people costs in rupees: wages, DA, incentives and other allowances, expense lines
+  | 'manpower.share' // each project's share of the portfolio's manpower cost, total cost and revenue, as a %
   | 'rates.view'
   | 'boq.edit'
   | 'log.create'
@@ -43,37 +47,34 @@ export type Permission =
   | 'settings.manage';
 
 export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
-  // Admin: everything any other role can do (permissions.spec.ts checks it).
+  // Admin: everything any other role can do.
   management: [
-    'dashboard.portfolio', 'project.viewAll', 'project.create', 'project.edit', 'project.delete',
-    'project.assign', 'finance.view', 'rates.view',
+    'dashboard.portfolio', 'project.viewAll', 'project.create', 'project.edit', 'project.status', 'project.delete',
+    'project.assign', 'finance.view', 'finance.detail', 'finance.people', 'rates.view', 'manpower.share',
     'expense.viewAll',
     'instrument.view', 'instrument.viewAll', 'instrument.manage', 'engineer.view', 'engineer.manage',
     'employee.view', 'employee.manage', 'report.view', 'settings.manage', 'boq.edit', 'log.create', 'document.upload',
     'engineer.review', 'history.view', 'attendance.track', 'project.costs.edit',
     'expense.create', 'bill.manage', 'user.manage',
   ],
-  // Lead: sees every project; changes are still limited to projects they manage (@ProjectScope).
+  // Lead: every project with its revenue, total cost and profit, but no cost breakdown, rates or budget.
+  // Changes only on projects they manage.
   project_manager: [
-    'dashboard.portfolio', 'project.viewAll', 'project.edit', 'project.assign', 'finance.view',
-    // Until profit and loss is worked out on the server, a Lead's screens add up the expense lines themselves.
-    'expense.viewAll',
+    'dashboard.portfolio', 'project.viewAll', 'project.edit', 'project.status', 'project.assign', 'finance.view',
     'instrument.view', 'instrument.viewAll', 'instrument.manage', 'engineer.view', 'boq.edit', 'log.create', 'document.upload',
-    'rates.view', 'engineer.review', 'history.view', 'attendance.track',
-    // Incentives, DA, accommodation, travel, electricity and other direct costs, on their own projects only (@ProjectScope).
-    'project.costs.edit',
+    'engineer.review', 'attendance.track', 'report.view',
   ],
-  // Site Lead: assigned projects only, no money.
-  site_engineer: ['instrument.view'],
+  // Site Lead: assigned projects only; their sites' expenses, but no other money. Reviews their team.
+  site_engineer: ['instrument.view', 'engineer.review'],
+  // Accounts: records expenses, vendor bills and client invoices; sees progress, not project totals.
   accounts: [
-    'dashboard.portfolio', 'project.viewAll', 'project.costs.edit', 'finance.view', 'rates.view',
-    // instrument.viewAll: instrument costs count in profit and loss, which the browser still adds up.
-    'expense.viewAll', 'expense.create', 'instrument.viewAll',
-    'employee.view', 'report.view', 'document.upload', 'bill.manage', 'history.view', 'attendance.track',
+    'dashboard.portfolio', 'project.viewAll', 'project.costs.edit', 'bill.manage',
+    'expense.viewAll', 'expense.create',
+    'employee.view', 'document.upload', 'attendance.track',
   ],
-  // HR: employees, their rates and attendance; every project, but no project money.
+  // HR: employees, their rates, DA, allowances and expenses in rupees; a project's cost and revenue only as a %.
   hr: [
-    'dashboard.portfolio', 'project.viewAll',
+    'dashboard.portfolio', 'project.viewAll', 'manpower.share', 'report.view', 'finance.people', 'expense.viewAll',
     'employee.view', 'employee.manage', 'rates.view', 'engineer.view', 'attendance.track',
   ],
 };

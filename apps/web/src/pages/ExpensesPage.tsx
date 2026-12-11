@@ -25,7 +25,9 @@ export function ExpensesPage() {
   const filters = useUrlState(["q", "project", "employee", "category", "from", "to"] as const);
   const f = filters.values;
   const [open, setOpen] = useState(false);
-  const isEngineer = !can(user.role, "expense.viewAll");
+  // Without expense.viewAll: a Site Lead sees their sites' expenses; anyone else only their own.
+  const siteLead = !can(user.role, "expense.viewAll") && !can(user.role, "project.viewAll");
+  const isEngineer = !can(user.role, "expense.viewAll") && !siteLead;
 
   const base = data.scopedExpenses;
   const rows = useMemo(
@@ -68,13 +70,15 @@ export function ExpensesPage() {
   return (
     <div>
       <PageHeader
-        title={isEngineer ? "My Expenses" : "Expenses"}
+        title={isEngineer ? "My Expenses" : siteLead ? "Site Expenses" : "Expenses"}
         description={
           can(user.role, "expense.create")
             ? "Record site expenses against a project. They count towards the project cost straight away."
             : isEngineer
               ? "Expenses Accounts has recorded against your name."
-              : "Expenses recorded by Accounts across projects."
+              : siteLead
+                ? "Expenses recorded on your sites and in your name."
+                : "Expenses recorded by Accounts across projects."
         }
         breadcrumbs={[{ label: "Dashboard", to: "/" }, { label: "Expenses" }]}
         actions={

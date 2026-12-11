@@ -24,8 +24,11 @@ export class ExpensesController {
   @Get()
   async list(@User() user: CurrentUser, @Query(new ZodValidationPipe(ExpenseQuerySchema)) q: ExpenseQuery): Promise<Expense[]> {
     const rows = await this.expenses.list(q);
-    // Without expense.viewAll (Site Leads, HR), only what was spent in their own name.
-    return can(user.role, 'expense.viewAll') ? rows : rows.filter((e) => e.employeeId === user.employeeId);
+    if (can(user.role, 'expense.viewAll')) return rows;
+    // Site Leads: everything spent on their sites, plus anything in their own name.
+    const scope = await this.scopes.for(user);
+    const mine = scope.visibleProjectIds;
+    return rows.filter((e) => e.employeeId === user.employeeId || (mine !== null && mine.has(e.projectId)));
   }
 
   /** POST /api/expenses */

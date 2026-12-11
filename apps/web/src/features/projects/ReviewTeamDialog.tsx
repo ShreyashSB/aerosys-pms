@@ -14,10 +14,12 @@ import type { EngineerReview, Project } from "@/types/models";
 type Draft = { rating: number; comments: string };
 
 /** Everyone who logged time on the project or was assigned to it, except its manager. */
-export function projectTeam(project: Project, data: Pick<AppData, "perf" | "assignments" | "employeeById" | "reviews">) {
+/** `reviewerId`: the person reviewing, left out of the list (a Site Lead doesn't review themselves). */
+export function projectTeam(project: Project, data: Pick<AppData, "perf" | "assignments" | "employeeById" | "reviews">, reviewerId?: string) {
   const usage = data.perf.get(project.id)?.byEmployee ?? [];
   const ids = new Set([...usage.map((u) => u.employeeId), ...data.assignments.filter((a) => a.projectId === project.id).map((a) => a.employeeId)]);
   ids.delete(project.managerId);
+  if (reviewerId) ids.delete(reviewerId);
   return [...ids]
     .map((id) => ({
       employee: data.employeeById.get(id)!,
@@ -35,7 +37,7 @@ export function projectTeam(project: Project, data: Pick<AppData, "perf" | "assi
  */
 export function ReviewTeamDialog({ open, onOpenChange, project }: { open: boolean; onOpenChange: (o: boolean) => void; project: Project }) {
   const { user } = useCurrentUser();
-  const team = projectTeam(project, useAppData());
+  const team = projectTeam(project, useAppData(), user.employeeId);
   const save = useSaveProjectReviews();
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
 

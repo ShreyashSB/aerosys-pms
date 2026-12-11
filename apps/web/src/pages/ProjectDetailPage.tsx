@@ -64,6 +64,12 @@ export function ProjectDetailPage() {
   const assignments = data.assignments.filter((a) => a.projectId === id);
   const isManager = canManageProject(user, project);
   const showFinance = can(user.role, "finance.view");
+  const showDetail = can(user.role, "finance.detail");
+  // Expense lines: Admin, Accounts and HR see them all; a Site Lead sees their site's; a Lead sees none.
+  const showExpenses = can(user.role, "expense.viewAll") || !can(user.role, "project.viewAll");
+  const showBills = showDetail || showFinance || can(user.role, "bill.manage");
+  // Cost lines: Admin; HR sees the people costs (incentives, travel, accommodation, electricity).
+  const showCosts = showDetail || can(user.role, "finance.people");
   const open = project.status === "active" || project.status === "on_hold";
   const canEdit = can(user.role, "project.edit") && isManager;
   const canLog = can(user.role, "log.create") && isManager && open;
@@ -72,8 +78,10 @@ export function ProjectDetailPage() {
   // Accounts on any project; Management and a project's own PM through canManageProject.
   const canEditCosts = can(user.role, "project.costs.edit") && (user.role === "accounts" || isManager);
   // Closing a project prompts its manager to review the team (the edit form sends ?review=1).
-  const canReview = can(user.role, "engineer.review") && isManager && project.status === "completed";
-  const unreviewed = canReview ? projectTeam(project, data).filter((m) => !m.review).length : 0;
+  // A Site Lead reviews the team on their own (assigned) projects; a Lead on the projects they manage.
+  const onTeam = !can(user.role, "project.viewAll") && data.scopedProjectIds.has(project.id);
+  const canReview = can(user.role, "engineer.review") && (isManager || onTeam) && project.status === "completed";
+  const unreviewed = canReview ? projectTeam(project, data, user.employeeId).filter((m) => !m.review).length : 0;
   const reviewDialogOpen = canReview && (reviewOpen || params.get("review") === "1");
   const closeReview = (o: boolean) => {
     if (o) return;
@@ -82,7 +90,7 @@ export function ProjectDetailPage() {
   };
   const explain = (k: MetricKey) => setExplanation(explainMetric(k, p, data.settings, data.employeeById));
 
-  const projectExpenses = (user.role === "site_engineer" ? data.scopedExpenses : data.expenses).filter((e) => e.projectId === id);
+  const projectExpenses = data.scopedExpenses.filter((e) => e.projectId === id);
   const editingLog = logForm.logId ? data.dailyLogs.find((l) => l.id === logForm.logId) : null;
 
   const facts: Array<[string, React.ReactNode]> = [
@@ -164,11 +172,13 @@ export function ProjectDetailPage() {
           <TabsTrigger value="boq"><FileSpreadsheet /> Annexure / BOQ</TabsTrigger>
           <TabsTrigger value="log"><Activity /> Daily work log</TabsTrigger>
           <TabsTrigger value="team"><Users /> Team</TabsTrigger>
-          <TabsTrigger value="expenses">
-            <Receipt /> Expenses
-          </TabsTrigger>
-          {showFinance && <TabsTrigger value="bills"><FileText /> Bills & invoices</TabsTrigger>}
-          {showFinance && <TabsTrigger value="costs"><Calculator /> Costs</TabsTrigger>}
+          {showExpenses && (
+            <TabsTrigger value="expenses">
+              <Receipt /> Expenses
+            </TabsTrigger>
+          )}
+          {showBills && <TabsTrigger value="bills"><FileText /> {showDetail || can(user.role, "bill.manage") ? "Bills & invoices" : "Invoices"}</TabsTrigger>}
+          {showCosts && <TabsTrigger value="costs"><Calculator /> Costs</TabsTrigger>}
           <TabsTrigger value="instruments"><Wrench /> Instruments</TabsTrigger>
           <TabsTrigger value="documents"><FolderOpen /> Documents</TabsTrigger>
           {can(user.role, "history.view") && <TabsTrigger value="history"><History /> History</TabsTrigger>}
@@ -180,6 +190,7 @@ export function ProjectDetailPage() {
             perf={p}
             settings={data.settings}
             showFinance={showFinance}
+            showDetail={showDetail}
             onExplain={explain}
             onOpenPnl={() => setPnlOpen(true)}
             onOpenLog={setViewLog}
@@ -188,7 +199,7 @@ export function ProjectDetailPage() {
           />
         </TabsContent>
         <TabsContent value="performance">
-          <PerformanceTab project={project} perf={p} showFinance={showFinance} onExplain={explain} onOpenPnl={() => setPnlOpen(true)} />
+          <PerformanceTab project={project} perf={p} showFinance={showFinance} showDetail={showDetail} onExplain={explain} onOpenPnl={() => setPnlOpen(true)} />
         </TabsContent>
         <TabsContent value="boq">
           <BoqTab project={project} perf={p} canEdit={canEditBoq} showAmounts={showFinance || isManager} onExplain={explain} />
@@ -198,7 +209,7 @@ export function ProjectDetailPage() {
             projectId={id}
             perf={p}
             canLog={canLog}
-            showCost={showFinance}
+            showCost={showDetail}
             onNew={() => setLogForm({ open: true, logId: null })}
             onOpenLog={setViewLog}
             onOpenAttendance={() => setAttendanceOpen(true)}
@@ -215,12 +226,12 @@ export function ProjectDetailPage() {
             showCost={can(user.role, "rates.view")}
           />
         </TabsContent>
-        <TabsContent value="expenses">
+        {showExpenses && <TabsContent value="expenses">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-muted-foreground">
-              {showFinance && <>Allotted {formatINR(p.allottedExpenses)} · </>}
+              {showDetail && <>Allotted {formatINR(p.allottedExpenses)} · </>}
               Recorded {formatINR(sum(projectExpenses, (e) => e.amount))}
-              {showFinance && <> · Remaining {formatINR(p.allottedExpenses - p.consumedExpenses)}</>}
+              {showDetail && <> · Remaining {formatINR(p.allottedExpenses - p.consumedExpenses)}</>}
             </p>
             {canAddExpense && (
               <Button onClick={() => setExpenseOpen(true)}>
@@ -233,15 +244,15 @@ export function ProjectDetailPage() {
             hideProject
             emptyAction={canAddExpense ? <Button variant="outline" onClick={() => setExpenseOpen(true)}><Plus /> Add expense</Button> : undefined}
           />
-        </TabsContent>
-        {showFinance && (
+        </TabsContent>}
+        {showBills && (
           <TabsContent value="bills">
-            <BillsTab project={project} perf={p} canManage={can(user.role, "bill.manage")} />
+            <BillsTab project={project} perf={p} canManage={can(user.role, "bill.manage")} showTotals={showFinance} showVendor={showDetail} />
           </TabsContent>
         )}
-        {showFinance && (
+        {showCosts && (
           <TabsContent value="costs">
-            <CostsTab project={project} perf={p} settings={data.settings} costs={data.projectCosts.filter((c) => c.projectId === id)} canEdit={canEditCosts} onExplain={explain} />
+            <CostsTab project={project} perf={p} settings={data.settings} costs={data.projectCosts.filter((c) => c.projectId === id)} canEdit={canEditCosts} detail={showDetail} onExplain={explain} />
           </TabsContent>
         )}
         <TabsContent value="instruments">
@@ -273,7 +284,7 @@ export function ProjectDetailPage() {
         settings={data.settings}
         onClose={() => setPnlOpen(false)}
         data={
-          pnlOpen && showFinance
+          pnlOpen && showDetail
             ? {
                 title: project.name,
                 contractValue: p.contractValue,

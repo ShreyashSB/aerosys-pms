@@ -13,9 +13,11 @@ import { can } from './permissions.js';
  *
  * - Without `project.viewAll` (Site Leads): only projects they are or were
  *   assigned to, and only the people on those projects.
- * - Without `expense.viewAll`: only expenses spent in their own name.
- * - Without `finance.view`: no contract, budget or cost figures, no bills,
- *   no other project costs, no instrument asset values.
+ * - Without `expense.viewAll`: only expenses spent in their own name or on
+ *   their own projects (a Site Lead sees what was spent on their sites).
+ * - Without `finance.view`: no work order value, no instrument asset values.
+ * - Without `finance.detail`: no budget, no bills, no project cost lines.
+ *   Project totals come from GET /api/figures, already cut to the role.
  * - Without `rates.view`: employees' daily cost rates are blanked.
  * - Without `finance.view`, BOQ rates become each item's share of the BOQ
  *   (they add up to 100), so progress still works but no rupee figure leaves.
@@ -33,6 +35,18 @@ export class ReadScope {
 
   get finance() {
     return can(this.user.role, 'finance.view');
+  }
+  /** The cost breakdown: cost heads, expense and cost lines, bills, budget. */
+  get detail() {
+    return can(this.user.role, 'finance.detail');
+  }
+  /** How much of the figures this person may see (see engine/figures.ts). */
+  get level(): 'full' | 'totals' | 'people' | 'none' {
+    return this.detail ? 'full' : this.finance ? 'totals' : can(this.user.role, 'finance.people') ? 'people' : 'none';
+  }
+  /** People costs in rupees (HR): wages, DA, allowance lines, expense lines. */
+  get people() {
+    return this.detail || can(this.user.role, 'finance.people');
   }
   get rates() {
     return can(this.user.role, 'rates.view');

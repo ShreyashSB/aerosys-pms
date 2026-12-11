@@ -5,5 +5,6 @@ import { BoqService } from './boq.service.js';
 @Module({
   controllers: [BoqController],
   providers: [BoqService],
+  exports: [BoqService],
 })
 export class BoqModule {}

@@ -5,7 +5,7 @@
  * Colours follow the active style and theme (--color-trend-*, --color-inout-* in index.css): blues in Standard
  * and Studio, the Calm demo's greens in Calm, lavender with sage-teal and sand in Lavender, each tuned for Light, Dark and Sunlight.
  */
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Area, AreaChart, Bar, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import type { useScopedData } from "@/hooks/useAppData";
@@ -13,7 +13,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Skeleton } from "@/components/ui/misc";
 import { formatINR, formatINRShort, formatPct } from "@/lib/format";
 import { cn, sum } from "@/lib/utils";
-import { weeklyPortfolioSeries } from "./weeklySeries";
 
 type Scoped = ReturnType<typeof useScopedData>;
 
@@ -69,8 +68,9 @@ function WeeksToggle({ value, onChange }: { value: 6 | 13; onChange: (v: 6 | 13)
 
 export function PortfolioTrends({ data }: { data: Scoped }) {
   const [weeks, setWeeks] = useState<6 | 13>(13);
-  const { scopedProjects, index, settings, portfolio: s, isLoading } = data;
-  const series = useMemo(() => (isLoading ? [] : weeklyPortfolioSeries(scopedProjects, index, settings, 13)), [scopedProjects, index, settings, isLoading]);
+  const { portfolio: s, isLoading } = data;
+  // Worked out with the other figures (on the server with the live API), 13 weeks back from today.
+  const series = data.weekly;
 
   if (isLoading) {
     return (

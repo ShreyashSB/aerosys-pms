@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
 import { Allow, User, type CurrentUser } from '../auth/current-user.js';
+import { can } from '../auth/permissions.js';
 import { ReadScopeService } from '../auth/read-scope.js';
 import { ProjectScope } from '../auth/project-access.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
@@ -20,7 +21,10 @@ export class BillsController {
   async list(@User() user: CurrentUser, @Query('projectId', new ParseUUIDPipe({ optional: true })) projectId?: string): Promise<ProjectBill[]> {
     const scope = await this.scopes.for(user);
     // An empty list rather than 403: the web app loads bills on every screen and simply shows none.
-    return scope.finance ? scope.filter(await this.bills.list(projectId)) : [];
+    // Admin and Accounts (who record them) see every bill; a Lead sees the client invoices raised; others none.
+    if (scope.detail || can(user.role, 'bill.manage')) return scope.filter(await this.bills.list(projectId));
+    if (scope.finance) return scope.filter(await this.bills.list(projectId)).filter((b) => b.kind === 'client_invoice');
+    return [];
   }
 
   /** POST /api/projects/:projectId/bills */

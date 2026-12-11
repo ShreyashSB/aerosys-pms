@@ -6,6 +6,9 @@ import { ensureFirstAdmin } from './auth/first-admin.js';
 import { loadEnv } from './config/env.js';
 import { runMigrations } from './db/migrate.js';
 
+// The figures engine (engine/) reads "today" from the local clock, as the browser does; make that India time.
+process.env.TZ ??= 'Asia/Kolkata';
+
 async function bootstrap() {
   // Local development reads apps/api/.env; on Render the host sets real environment variables.
   if (existsSync('.env')) process.loadEnvFile('.env');

@@ -36,6 +36,7 @@ export const qk = {
   bills: ["bills"] as const,
   lookups: ["lookups"] as const,
   siteAttendance: ["siteAttendance"] as const,
+  figures: ["figures"] as const,
   notifications: (userId?: string) => ["notifications", userId] as const,
 };
 
