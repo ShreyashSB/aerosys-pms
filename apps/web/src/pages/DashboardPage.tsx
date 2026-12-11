@@ -37,7 +37,7 @@ const ProjectMap = lazy(() => import("@/features/projects/ProjectMap").then((m) 
 
 export function DashboardPage() {
   const { user } = useCurrentUser();
-  return user.role === "site_engineer" ? <EngineerDashboard /> : <PortfolioDashboard />;
+  return can(user.role, "dashboard.portfolio") ? <PortfolioDashboard /> : <EngineerDashboard />;
 }
 
 function greeting() {
@@ -202,9 +202,9 @@ function PortfolioDashboard() {
           <PageHeader
             title={`${greeting()}, ${employee.name.split(" ")[0]}`}
             description={
-              user.role === "project_manager"
-                ? `Performance of the ${projects.length} projects you manage — are we executing efficiently, and making money?`
-                : `${ROLE_LABELS[user.role]} view · Are we executing our projects efficiently, and are we making money on them?`
+              can(user.role, "finance.view")
+                ? `${ROLE_LABELS[user.role]} view · Are we executing our projects efficiently, and are we making money on them?`
+                : `${ROLE_LABELS[user.role]} view · How far along are our ${projects.length} projects, and who is where?`
             }
             actions={
               <>
@@ -239,15 +239,17 @@ function PortfolioDashboard() {
       )}
 
       {/* Execution KPIs */}
-      <section aria-label="Execution overview" className={cn("grid grid-cols-2 gap-3 md:grid-cols-3", showFinance ? "lg:grid-cols-5" : "lg:grid-cols-4")}>
-        <KpiCard
-          label="Portfolio running PPI"
-          value={s.consumedManDays ? formatPerMd(s.runningPpi) : "—"}
-          health={ppiHealth}
-          sub={`Baseline ${formatPerMd(s.ppi)}`}
-          onClick={() => setExplanation(explainPortfolioPpi(s))}
-          loading={isLoading}
-        />
+      <section aria-label="Execution overview" className={cn("grid grid-cols-2 gap-3 md:grid-cols-3", showFinance ? "lg:grid-cols-5" : "lg:grid-cols-3")}>
+        {showFinance && (
+          <KpiCard
+            label="Portfolio running PPI"
+            value={s.consumedManDays ? formatPerMd(s.runningPpi) : "—"}
+            health={ppiHealth}
+            sub={`Baseline ${formatPerMd(s.ppi)}`}
+            onClick={() => setExplanation(explainPortfolioPpi(s))}
+            loading={isLoading}
+          />
+        )}
         <KpiCard label="Man-days consumed" value={formatNumber(s.consumedManDays, 0)} sub={`of ${formatNumber(s.allottedManDays)} allotted`} loading={isLoading} />
         <KpiCard label="Idle man-days" value={formatNumber(s.idleManDays, 1)} health={idleH} sub={`${formatPct(idleShare, 1)} of consumed`} loading={isLoading} />
         {showFinance && (

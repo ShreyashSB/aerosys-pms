@@ -38,7 +38,7 @@ export function InstrumentsPage() {
   const [returning, setReturning] = useState<Instrument | null>(null);
   const setStatus = useSetInstrumentStatus();
   const manage = can(user.role, "instrument.manage");
-  const isEngineer = user.role === "site_engineer";
+  const isEngineer = !can(user.role, "instrument.viewAll");
 
   const base = data.scopedInstruments;
   // On a project the instrument is at that project's site; otherwise wherever it is stored.

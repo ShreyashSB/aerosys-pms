@@ -434,7 +434,7 @@ export const users = pgTable(
     lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
     ...timestamps,
   },
-  (t) => [check('users_role_check', sql`${t.role} IN ('management', 'project_manager', 'site_engineer', 'accounts')`)],
+  (t) => [check('users_role_check', sql`${t.role} IN ('management', 'project_manager', 'site_engineer', 'accounts', 'hr')`)],
 );
 
 /**

@@ -8,7 +8,8 @@ import { canonicalCity } from "@/domain/baseLocation";
  * `password`: on the live database, the starting password for a new login, or
  * a new one to reset it to. The demo data has no passwords and ignores it.
  */
-export type EmployeeInput = Omit<Employee, "id" | "code"> & { code?: string; appRole: Role | null; password?: string };
+/** `appRole` left out (undefined) means "leave the login as it is": what HR sends, since only Admin manages logins. */
+export type EmployeeInput = Omit<Employee, "id" | "code"> & { code?: string; appRole?: Role | null; password?: string };
 
 function validate(input: EmployeeInput) {
   if (!input.name.trim()) throw new ApiError("Name is required");
@@ -33,7 +34,8 @@ function withBase(employees: Employee[], input: { baseCountry?: string | null; b
   return { baseCountry: input.baseCountry!, baseState: input.baseState!, baseCity: city, baseLocation: city };
 }
 
-function syncUser(users: User[], emp: Employee, role: Role | null) {
+function syncUser(users: User[], emp: Employee, role: Role | null | undefined) {
+  if (role === undefined) return;
   const existing = users.find((u) => u.employeeId === emp.id);
   if (!role) {
     if (existing) users.splice(users.indexOf(existing), 1);

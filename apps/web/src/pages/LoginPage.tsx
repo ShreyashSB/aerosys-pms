@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
-import { Building2, Calculator, HardHat, Loader2, LogIn, Briefcase } from "lucide-react";
+import { Building2, Calculator, HardHat, Loader2, LogIn, Briefcase, Users } from "lucide-react";
 import { useAuth } from "@/auth/AuthContext";
 import { USE_API } from "@/api/http";
 import { ROLE_DESCRIPTIONS, ROLE_LABELS } from "@/auth/permissions";
@@ -16,8 +16,9 @@ const ROLE_ICONS: Record<Role, typeof Building2> = {
   project_manager: Briefcase,
   site_engineer: HardHat,
   accounts: Calculator,
+  hr: Users,
 };
-const ROLES: Role[] = ["management", "project_manager", "site_engineer", "accounts"];
+const ROLES: Role[] = ["management", "project_manager", "site_engineer", "accounts", "hr"];
 
 export function LoginPage() {
   const { user } = useAuth();

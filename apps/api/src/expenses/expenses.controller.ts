@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { Allow, User, type CurrentUser } from '../auth/current-user.js';
+import { can } from '../auth/permissions.js';
 import { ReadScopeService } from '../auth/read-scope.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import type { Expense } from '../db/schema.js';
@@ -23,8 +24,8 @@ export class ExpensesController {
   @Get()
   async list(@User() user: CurrentUser, @Query(new ZodValidationPipe(ExpenseQuerySchema)) q: ExpenseQuery): Promise<Expense[]> {
     const rows = await this.expenses.list(q);
-    // A site engineer sees only what was spent in their name.
-    return user.role === 'site_engineer' ? rows.filter((e) => e.employeeId === user.employeeId) : rows;
+    // Without expense.viewAll (Site Leads, HR), only what was spent in their own name.
+    return can(user.role, 'expense.viewAll') ? rows : rows.filter((e) => e.employeeId === user.employeeId);
   }
 
   /** POST /api/expenses */

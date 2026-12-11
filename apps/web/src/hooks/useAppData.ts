@@ -3,7 +3,7 @@ import { buildIndex, computeProjectPerformance, summarisePortfolio, type Project
 import { overallHealth, type Health } from "@/domain/health";
 import { generateInsights } from "@/domain/insights";
 import { DEFAULT_SETTINGS } from "@/domain/assumptions";
-import { scopeProjects } from "@/auth/permissions";
+import { can, scopeProjects } from "@/auth/permissions";
 import { useAuth } from "@/auth/AuthContext";
 import {
   useAssignments,
@@ -150,17 +150,9 @@ export function useScopedData() {
   return useMemo(() => sharedScoped([data, user], () => {
     const projects = user ? scopeProjects(user, data.projects, data.assignments) : [];
     const ids = new Set(projects.map((p) => p.id));
-    const isEngineer = user?.role === "site_engineer";
-    const expenses = user
-      ? data.expenses.filter((e) =>
-          user.role === "management" || user.role === "accounts"
-            ? true
-            : isEngineer
-              ? e.employeeId === user.employeeId
-              : ids.has(e.projectId) || e.employeeId === user.employeeId,
-        )
-      : [];
-    const instruments = user ? data.instruments.filter((i) => (isEngineer ? i.assignedEngineerId === user.employeeId : true)) : [];
+    // The same rules as the API: without the viewAll permission, only your own expenses and instruments.
+    const expenses = user ? data.expenses.filter((e) => can(user.role, "expense.viewAll") || e.employeeId === user.employeeId) : [];
+    const instruments = user ? data.instruments.filter((i) => can(user.role, "instrument.viewAll") || i.assignedEngineerId === user.employeeId) : [];
     return {
       ...data,
       scopedProjects: projects,
@@ -168,7 +160,7 @@ export function useScopedData() {
       scopedExpenses: expenses,
       scopedInstruments: instruments,
       portfolio: summarisePortfolio(projects, data.perf),
-      insights: generateInsights(projects, data.perf, data.settings),
+      insights: generateInsights(projects, data.perf, data.settings, !!user && can(user.role, "finance.view")),
     };
   }), [data, user]);
 }

@@ -25,7 +25,7 @@ export function ExpensesPage() {
   const filters = useUrlState(["q", "project", "employee", "category", "from", "to"] as const);
   const f = filters.values;
   const [open, setOpen] = useState(false);
-  const isEngineer = user.role === "site_engineer";
+  const isEngineer = !can(user.role, "expense.viewAll");
 
   const base = data.scopedExpenses;
   const rows = useMemo(

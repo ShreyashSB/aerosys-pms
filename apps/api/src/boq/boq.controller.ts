@@ -20,7 +20,9 @@ export class BoqController {
   /** GET /api/boq-items?projectId=… */
   @Get('boq-items')
   async listItems(@User() user: CurrentUser, @Query('projectId', optionalUuid) projectId?: string): Promise<BoqItem[]> {
-    return (await this.scopes.for(user)).filter(await this.boq.listItems(projectId));
+    const scope = await this.scopes.for(user);
+    const items = scope.filter(await this.boq.listItems(projectId));
+    return scope.finance ? items : asShares(items);
   }
 
   /** POST /api/projects/:projectId/boq-items */
@@ -91,4 +93,18 @@ export class BoqController {
   closePeriod(@Param('projectId', ParseUUIDPipe) projectId: string): Promise<void> {
     return this.boq.closePeriod(projectId);
   }
+}
+
+/**
+ * For roles without finance.view: each rate becomes the item's share of its
+ * project's BOQ, scaled so a project's items add up to 100. Progress, which is
+ * value-weighted, comes out exactly the same, but no rupee amount is sent.
+ */
+function asShares(items: BoqItem[]): BoqItem[] {
+  const totals = new Map<string, number>();
+  for (const i of items) totals.set(i.projectId, (totals.get(i.projectId) ?? 0) + i.contractQty * i.rate);
+  return items.map((i) => {
+    const total = totals.get(i.projectId) ?? 0;
+    return { ...i, rate: total > 0 ? (i.rate * 100) / total : 0 };
+  });
 }

@@ -474,6 +474,7 @@ export function summarisePortfolio(projects: Project[], perf: Map<string, Projec
     idleManDays: 0, allottedExpenses: 0, consumedExpenses: 0,
     // PPI is only meaningful where man-days have been consumed
     ppiContract: 0, ppiAllotted: 0, ppiEarned: 0, ppiConsumed: 0,
+    progressSum: 0, progressCount: 0,
   };
   const costs: CostHeads = { wages: 0, expenses: 0, instruments: 0, operational: 0, bills: 0, da: 0, allowances: 0, misc: 0, other: 0, total: 0 };
   const allowancesByType = emptyAllowances();
@@ -482,6 +483,8 @@ export function summarisePortfolio(projects: Project[], perf: Map<string, Projec
     if (!f) continue;
     acc.contractValue += p.contractValue;
     acc.earnedValue += f.earnedValue;
+    acc.progressSum += f.progress;
+    acc.progressCount += 1;
     acc.costToDate += f.costs.total;
     acc.finalCost += f.finalCost;
     acc.allottedManDays += f.allottedManDays;
@@ -517,7 +520,8 @@ export function summarisePortfolio(projects: Project[], perf: Map<string, Projec
     allottedExpenses: acc.allottedExpenses,
     consumedExpenses: acc.consumedExpenses,
     expenseUtilisation: acc.allottedExpenses ? acc.consumedExpenses / acc.allottedExpenses : 0,
-    progress: acc.contractValue ? acc.earnedValue / acc.contractValue : 0,
+    // Value-weighted; a role that gets no contract values (HR) sees the plain average instead.
+    progress: acc.contractValue ? acc.earnedValue / acc.contractValue : acc.progressCount ? acc.progressSum / acc.progressCount : 0,
     costs,
     allowancesByType,
   };

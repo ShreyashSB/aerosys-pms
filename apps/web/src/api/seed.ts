@@ -174,7 +174,7 @@ export function buildSeed(): Database {
     [
       [1, "management"], [2, "management"],
       [3, "project_manager"], [4, "project_manager"], [5, "project_manager"],
-      [6, "accounts"], [7, "accounts"],
+      [6, "accounts"], [7, "accounts"], [8, "hr"],
       [9, "site_engineer"], [10, "site_engineer"], [11, "site_engineer"], [12, "site_engineer"],
       [13, "site_engineer"], [15, "site_engineer"], [16, "site_engineer"], [22, "site_engineer"],
     ] as Array<[number, User["role"]]>

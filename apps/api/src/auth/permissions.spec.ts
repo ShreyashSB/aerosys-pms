@@ -8,10 +8,24 @@ describe('permissions', () => {
     expect(sorted(ROLE_PERMISSIONS)).toEqual(sorted(WEB_ROLE_PERMISSIONS));
   });
 
-  it('gives a site engineer only progress and instruments', () => {
-    expect(can('site_engineer', 'project.progress')).toBe(true);
-    expect(can('site_engineer', 'expense.create')).toBe(false);
-    expect(can('site_engineer', 'log.create')).toBe(false);
+  it('gives a Site Lead only their instruments, and no project-wide view or money', () => {
+    expect(ROLE_PERMISSIONS.site_engineer).toEqual(['instrument.view']);
+  });
+
+  it('lets only Admin manage logins', () => {
+    expect(ROLES.filter((r) => can(r, 'user.manage'))).toEqual(['management']);
+  });
+
+  it('lets Admin and HR add and edit employees', () => {
+    expect(ROLES.filter((r) => can(r, 'employee.manage'))).toEqual(['management', 'hr']);
+  });
+
+  it('keeps project money away from HR', () => {
+    for (const p of ['finance.view', 'expense.viewAll', 'bill.manage', 'report.view', 'history.view'] as const) expect(can('hr', p)).toBe(false);
+  });
+
+  it('shows every project to every role except Site Leads', () => {
+    expect(ROLES.filter((r) => !can(r, 'project.viewAll'))).toEqual(['site_engineer']);
   });
 
   it('lets Management and Accounts record expenses, bills and invoices', () => {

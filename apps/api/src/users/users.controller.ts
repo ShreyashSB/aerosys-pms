@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
 import { Allow, User, type CurrentUser } from '../auth/current-user.js';
+import { can } from '../auth/permissions.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import {
   CreateUserSchema,
@@ -17,14 +18,18 @@ import { Audit } from '../audit/audit.js';
 export class UsersController {
   constructor(private readonly users: UsersService) {}
 
-  /** GET /api/users: every signed-in person needs this to show names and roles. */
+  /**
+   * GET /api/users: the whole list for those who manage people (Admin, HR,
+   * Accounts see who has which role); everyone else gets only their own login.
+   */
   @Get()
-  list(): Promise<UserDto[]> {
-    return this.users.list();
+  async list(@User() user: CurrentUser): Promise<UserDto[]> {
+    const all = await this.users.list();
+    return can(user.role, 'user.manage') || can(user.role, 'employee.view') ? all : all.filter((u) => u.id === user.id);
   }
 
   /** POST /api/users */
-  @Allow('employee.manage')
+  @Allow('user.manage')
   @Audit('login')
   @Post()
   create(@User() actor: CurrentUser, @Body(new ZodValidationPipe(CreateUserSchema)) body: CreateUserInput): Promise<UserDto> {
@@ -32,7 +37,7 @@ export class UsersController {
   }
 
   /** PUT /api/users/:id → change role or switch the login on/off */
-  @Allow('employee.manage')
+  @Allow('user.manage')
   @Audit('login', { param: 'id' })
   @Put(':id')
   update(@User() actor: CurrentUser, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodValidationPipe(UpdateUserSchema)) body: UpdateUserInput): Promise<UserDto> {
@@ -40,7 +45,7 @@ export class UsersController {
   }
 
   /** POST /api/users/:id/reset-password */
-  @Allow('employee.manage')
+  @Allow('user.manage')
   @Audit('login', { param: 'id', summary: 'Reset the password' })
   @Post(':id/reset-password')
   resetPassword(

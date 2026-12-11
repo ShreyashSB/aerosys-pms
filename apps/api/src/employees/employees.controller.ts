@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common';
+import { Body, Controller, Get, NotFoundException, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common';
 import { Allow, User, type CurrentUser } from '../auth/current-user.js';
 import { ReadScopeService } from '../auth/read-scope.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
@@ -18,13 +18,18 @@ export class EmployeesController {
   @Get()
   async list(@User() user: CurrentUser): Promise<Employee[]> {
     const scope = await this.scopes.for(user);
-    return (await this.employees.list()).map((e) => withoutRate(e, scope.rates));
+    // A Site Lead sees only the people around their own projects.
+    const visible = await this.scopes.visibleEmployeeIds(scope);
+    const rows = await this.employees.list();
+    return (visible ? rows.filter((e) => visible.has(e.id)) : rows).map((e) => withoutRate(e, scope.rates));
   }
 
   /** GET /api/employees/:id — ParseUUIDPipe answers 400 for a malformed id before we hit the database. */
   @Get(':id')
   async get(@User() user: CurrentUser, @Param('id', ParseUUIDPipe) id: string): Promise<Employee> {
     const scope = await this.scopes.for(user);
+    const visible = await this.scopes.visibleEmployeeIds(scope);
+    if (visible && !visible.has(id)) throw new NotFoundException('Employee not found');
     return withoutRate(await this.employees.get(id), scope.rates);
   }
 

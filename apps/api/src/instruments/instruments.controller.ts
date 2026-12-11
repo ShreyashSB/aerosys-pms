@@ -1,6 +1,6 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Get, NotFoundException, Param, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common';
 import { Allow, User, type CurrentUser } from '../auth/current-user.js';
-import { ReadScopeService } from '../auth/read-scope.js';
+import { ReadScopeService, type ReadScope } from '../auth/read-scope.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import type { InstrumentDeployment } from '../db/schema.js';
 import {
@@ -30,14 +30,16 @@ export class InstrumentsController {
   @Get('instruments')
   async list(@User() user: CurrentUser): Promise<InstrumentDto[]> {
     const scope = await this.scopes.for(user);
-    return (await this.instruments.list()).map((i) => withoutValue(i, scope.finance));
+    return (await this.instruments.list()).filter((i) => visible(i, scope)).map((i) => withoutValue(i, scope.finance));
   }
 
   /** GET /api/instruments/:id */
   @Get('instruments/:id')
   async get(@User() user: CurrentUser, @Param('id', ParseUUIDPipe) id: string): Promise<InstrumentDto> {
     const scope = await this.scopes.for(user);
-    return withoutValue(await this.instruments.get(id), scope.finance);
+    const instrument = await this.instruments.get(id);
+    if (!visible(instrument, scope)) throw new NotFoundException('Instrument not found');
+    return withoutValue(instrument, scope.finance);
   }
 
   /** POST /api/instruments */
@@ -89,6 +91,12 @@ export class InstrumentsController {
   async listDeployments(@User() user: CurrentUser, @Query(new ZodValidationPipe(DeploymentQuerySchema)) q: DeploymentQuery): Promise<InstrumentDeployment[]> {
     return (await this.scopes.for(user)).filter(await this.instruments.listDeployments(q));
   }
+}
+
+/** Without instrument.viewAll: those in the store, those at your own sites and those issued to you. */
+function visible(i: InstrumentDto, scope: ReadScope): boolean {
+  if (scope.instruments) return true;
+  return i.status === 'available' || i.assignedEngineerId === scope.user.employeeId || (!!i.assignedProjectId && scope.sees(i.assignedProjectId));
 }
 
 /** An instrument's asset value is blanked for roles without `finance.view`. */

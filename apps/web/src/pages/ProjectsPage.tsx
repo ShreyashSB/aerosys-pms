@@ -186,7 +186,7 @@ export function ProjectsPage() {
   return (
     <div>
       <PageHeader
-        title={user.role === "management" || user.role === "accounts" ? "Projects" : "My Projects"}
+        title={can(user.role, "project.viewAll") ? "Projects" : "My Projects"}
         description={`${rows.length} of ${projects.filter((p) => p.status !== "archived").length} projects${city ? ` in ${city}` : ""}`}
         breadcrumbs={[{ label: "Dashboard", to: "/" }, { label: "Projects" }]}
         actions={
@@ -209,7 +209,7 @@ export function ProjectsPage() {
             <option key={s} value={s}>{PROJECT_STATUS[s].label}</option>
           ))}
         </Select>
-        {user.role !== "project_manager" && (
+        {can(user.role, "project.viewAll") && (
           <Select value={manager} onChange={(e) => filters.set("manager", e.target.value)} className="w-auto min-w-40" aria-label="Filter by manager">
             <option value="">All managers</option>
             {managers.map((m) => (
