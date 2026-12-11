@@ -114,13 +114,17 @@ describe('Auth and roles (e2e)', () => {
     expect(log.body.createdById).toBe(pm.employeeId);
   });
 
-  it('lets only Accounts record expenses and bills', async () => {
+  it('lets only Accounts and Management record expenses and bills', async () => {
     const otherProject = (await admin().post('/api/projects').send(project(otherPm.employeeId, 'Sunrise Tower')).expect(201)).body.id;
     const claim = { projectId, employeeId: engineer.employeeId, category: 'Food', amount: 300, date: '2026-02-03' };
-    for (const someone of [admin, pm.api, engineer.api]) {
+    for (const someone of [pm.api, engineer.api]) {
       await someone().post('/api/expenses').send(claim).expect(403);
       await someone().post(`/api/projects/${projectId}/bills`).send({ kind: 'vendor_bill', number: `B-${run}`, party: 'Daikin', amount: 1000, date: '2026-02-03' }).expect(403);
     }
+    // Management has every permission, so it records expenses and bills too, and can remove a wrong expense.
+    const byAdmin = await admin().post('/api/expenses').send(claim).expect(201);
+    await admin().delete(`/api/expenses/${byAdmin.body.id}`).expect(204);
+    await admin().post(`/api/projects/${projectId}/bills`).send({ kind: 'vendor_bill', number: `B-${run}-M`, party: 'Daikin', amount: 1000, date: '2026-02-03' }).expect(201);
     // Project costs (incentives, allowances, …): Management and Accounts anywhere, a PM on their own projects only, never a site engineer.
     const cost = { type: 'incentive', amount: 1000, date: '2026-02-03' };
     await engineer.api().post(`/api/projects/${projectId}/costs`).send(cost).expect(403);

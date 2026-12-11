@@ -73,7 +73,7 @@ export function ExpenseFormDialog({
     }
   }, [open, projectId]);
 
-  // Accounts records expenses for any open project, on behalf of whoever spent the money.
+  // Accounts and Management record expenses for any open project, on behalf of whoever spent the money.
   const employeeProjects = data.scopedProjects.filter((p) => p.status === "active" || p.status === "planning" || p.status === "on_hold");
   const engineersOnProject = v.projectId
     ? data.employees.filter((e) => data.assignments.some((a) => a.projectId === v.projectId && a.employeeId === e.id))

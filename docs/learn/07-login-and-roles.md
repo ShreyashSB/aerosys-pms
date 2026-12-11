@@ -49,7 +49,7 @@ Some checks need the request body, so they live in the service. For example, an 
 
 The daily log's author, the bill's creator, the reviewer of an engineer and the document uploader all come from the signed-in user (`@User() user: CurrentUser` in the controller), never from the request body. Nobody can sign a log "as" someone else.
 
-Money is recorded by **Accounts only**: expenses, bills and invoices, and other project costs (`expense.create`, `bill.manage`, `project.costs.edit`). Since the people entering it are the ones who check it, a recorded expense counts at once; there is no approve/reject step.
+Money is recorded by **Accounts and Management** (Management has every permission any other role has): expenses, bills and invoices, and other project costs (`expense.create`, `bill.manage`, `project.costs.edit`; PMs may also add project costs on their own projects). Since the people entering it are the ones who check it, a recorded expense counts at once; there is no approve/reject step.
 
 ## 6. Getting the first account in
 
