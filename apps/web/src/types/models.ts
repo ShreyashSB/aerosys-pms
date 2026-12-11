@@ -8,7 +8,7 @@ export type ID = string;
 export type ISODate = string; // yyyy-mm-dd
 export type ISODateTime = string;
 
-export type Role = "management" | "project_manager" | "site_engineer" | "accounts";
+export type Role = "management" | "project_manager" | "site_engineer" | "accounts" | "hr";
 
 export interface User {
   id: ID;

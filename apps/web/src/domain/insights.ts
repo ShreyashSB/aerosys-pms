@@ -18,9 +18,11 @@ export interface Insight {
   /** Where to look for detail (tab on the project page). */
   tab: string;
   weight: number;
+  /** Rests on money (expenses, PPI, margin): left out for roles without finance.view. */
+  money?: boolean;
 }
 
-export function generateInsights(projects: Project[], perf: Map<string, ProjectPerformance>, settings: AppSettings): Insight[] {
+export function generateInsights(projects: Project[], perf: Map<string, ProjectPerformance>, settings: AppSettings, withMoney = true): Insight[] {
   const out: Insight[] = [];
   for (const project of projects) {
     if (project.status !== "active" && project.status !== "on_hold") continue;
@@ -51,6 +53,7 @@ export function generateInsights(projects: Project[], perf: Map<string, ProjectP
           message: `is ${formatPct(over, 0)} over its planned expense consumption (${formatINR(p.consumedExpenses)} spent at ${formatPct(p.progress * 100, 0)} progress).`,
           tab: "costs",
           weight: 1 + over / 100,
+          money: true,
         });
       }
     }
@@ -62,6 +65,7 @@ export function generateInsights(projects: Project[], perf: Map<string, ProjectP
         message: `running PPI is ${formatINR(p.runningPpi)}/MD — ${formatPct(Math.abs(p.ppiVariancePct), 0)} below the ${formatINR(p.ppi)}/MD baseline.`,
         tab: "performance",
         weight: 1 + Math.abs(p.ppiVariancePct) / 50,
+        money: true,
       });
     }
 
@@ -84,6 +88,7 @@ export function generateInsights(projects: Project[], perf: Map<string, ProjectP
         message: `is projected to finish at ${formatPct(p.finalMarginPct)} margin, below the ${formatPct(settings.targetMarginPct, 0)} target (estimate).`,
         tab: "overview",
         weight: 1.5 + (settings.targetMarginPct - p.finalMarginPct) / 20,
+        money: true,
       });
     }
 
@@ -99,5 +104,5 @@ export function generateInsights(projects: Project[], perf: Map<string, ProjectP
     }
   }
   const rank = { bad: 2, warn: 1 };
-  return out.sort((a, b) => rank[b.tone] - rank[a.tone] || b.weight - a.weight);
+  return (withMoney ? out : out.filter((i) => !i.money)).sort((a, b) => rank[b.tone] - rank[a.tone] || b.weight - a.weight);
 }

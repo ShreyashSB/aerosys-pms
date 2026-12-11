@@ -108,15 +108,17 @@ export const employeeService: Service<"employeeService"> = {
     // Checked before saving anything, so a missing password never leaves a half-saved employee.
     if (input.appRole && !input.password) throw new ApiError("Set a starting password to give this person a login");
     const employee = await http.post<Employee>("/api/employees", toApiEmployee(input));
-    return withLogin(employee, () => syncLogin(employee.id, input.appRole, input.password, null));
+    if (input.appRole === undefined) return employee;
+    return withLogin(employee, () => syncLogin(employee.id, input.appRole ?? null, input.password, null));
   },
   async update(id, input) {
+    if (input.appRole === undefined) return http.put<Employee>(`/api/employees/${id}`, toApiEmployee(input));
     // The employee and the current logins are fetched at the same time rather than one after the other.
     const [employee, users] = await Promise.all([
       http.put<Employee>(`/api/employees/${id}`, toApiEmployee(input)),
       http.get<User[]>("/api/users"),
     ]);
-    return withLogin(employee, () => syncLogin(id, input.appRole, input.password, users));
+    return withLogin(employee, () => syncLogin(id, input.appRole ?? null, input.password, users));
   },
   setBaseLocation: (id, base) => http.patch<Employee>(`/api/employees/${id}/base-location`, base),
 };

@@ -1,7 +1,7 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { DB, type Database } from '../db/db.module.js';
-import { assignments } from '../db/schema.js';
+import { assignments, dailyLogs, projects } from '../db/schema.js';
 import type { CurrentUser } from './current-user.js';
 import { can } from './permissions.js';
 
@@ -11,11 +11,14 @@ import { can } from './permissions.js';
  * site engineer's phone never receives contract values, wage rates or other
  * sites' logs, even though the web app would hide them anyway.
  *
- * - Site engineers see only projects they are or were assigned to, and only
- *   their own expenses.
+ * - Without `project.viewAll` (Site Leads): only projects they are or were
+ *   assigned to, and only the people on those projects.
+ * - Without `expense.viewAll`: only expenses spent in their own name.
  * - Without `finance.view`: no contract, budget or cost figures, no bills,
  *   no other project costs, no instrument asset values.
  * - Without `rates.view`: employees' daily cost rates are blanked.
+ * - Without `finance.view`, BOQ rates become each item's share of the BOQ
+ *   (they add up to 100), so progress still works but no rupee figure leaves.
  * - Without `engineer.view`: no engineer reviews.
  *
  * Blanked numbers come back as 0 rather than being removed, so the web app's
@@ -33,6 +36,16 @@ export class ReadScope {
   }
   get rates() {
     return can(this.user.role, 'rates.view');
+  }
+  /** Null means every project; otherwise the ids of the projects this person is on. */
+  get visibleProjectIds(): ReadonlySet<string> | null {
+    return this.projectIds;
+  }
+  get expenses() {
+    return can(this.user.role, 'expense.viewAll');
+  }
+  get instruments() {
+    return can(this.user.role, 'instrument.viewAll');
   }
   get reviews() {
     return can(this.user.role, 'engineer.view');
@@ -63,8 +76,28 @@ export class ReadScopeService {
   constructor(@Inject(DB) private readonly db: Database) {}
 
   async for(user: CurrentUser): Promise<ReadScope> {
-    if (user.role !== 'site_engineer') return new ReadScope(user, null);
+    if (can(user.role, 'project.viewAll')) return new ReadScope(user, null);
     const rows = await this.db.selectDistinct({ projectId: assignments.projectId }).from(assignments).where(eq(assignments.employeeId, user.employeeId));
     return new ReadScope(user, new Set(rows.map((r) => r.projectId)));
+  }
+
+  /**
+   * The people someone without `project.viewAll` may see: themselves, everyone
+   * on their projects' teams, those projects' managers and whoever wrote their
+   * daily logs (so names show). Null means everyone.
+   */
+  async visibleEmployeeIds(scope: ReadScope): Promise<Set<string> | null> {
+    const ids = scope.visibleProjectIds;
+    if (ids === null) return null;
+    const out = new Set<string>([scope.user.employeeId]);
+    if (ids.size === 0) return out;
+    const list = [...ids];
+    const [team, managers, writers] = await Promise.all([
+      this.db.selectDistinct({ id: assignments.employeeId }).from(assignments).where(inArray(assignments.projectId, list)),
+      this.db.select({ id: projects.managerId }).from(projects).where(inArray(projects.id, list)),
+      this.db.selectDistinct({ id: dailyLogs.createdById }).from(dailyLogs).where(inArray(dailyLogs.projectId, list)),
+    ]);
+    for (const r of [...team, ...managers, ...writers]) if (r.id) out.add(r.id);
+    return out;
   }
 }

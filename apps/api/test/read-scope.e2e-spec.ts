@@ -14,6 +14,10 @@ describe('Read scoping (e2e)', () => {
   let mine: string; // the engineer is assigned here
   let other: string; // and not here
   let otherLogId: string;
+  let hr: { api: Api; employeeId: string };
+  let stranger: string; // an employee with nothing to do with the engineer's project
+  let inStore: string; // an instrument in the store
+  let atOther: string; // an instrument at the other project
 
   const project = async (name: string) =>
     (
@@ -45,6 +49,18 @@ describe('Read scoping (e2e)', () => {
       await accounts().post('/api/expenses').send({ projectId: p, employeeId: p === mine ? engineer.employeeId : pm.employeeId, category: 'Food', amount: 300, date: '2026-02-03' }).expect(201);
     }
     await admin().post(`/api/projects/${mine}/daily-logs`).send({ date: '2026-02-02', attendance: [{ employeeId: engineer.employeeId, status: 'on_site' }] }).expect(201);
+    hr = await signIn(app, 'hr');
+    stranger = (await signIn(app, 'accounts', 'Stranger')).employeeId;
+    const instrument = async (tag: string) =>
+      (
+        await admin()
+          .post('/api/instruments')
+          .send({ name: 'Anemometer', serialNumber: `RS-${tag}-${run}`, category: 'Air Balancing', assetValue: 48000, purchaseDate: '2024-04-01', endOfLifeDate: '2029-03-31', currentLocation: 'Pune store' })
+          .expect(201)
+      ).body.id as string;
+    inStore = await instrument('store');
+    atOther = await instrument('other');
+    await admin().post(`/api/instruments/${atOther}/assign`).send({ engineerId: pm.employeeId, projectId: other }).expect(201);
     otherLogId = (await admin().post(`/api/projects/${other}/daily-logs`).send({ date: '2026-02-02', attendance: [{ employeeId: pm.employeeId, status: 'on_site' }] }).expect(201)).body.id;
   });
 
@@ -87,6 +103,57 @@ describe('Read scoping (e2e)', () => {
       expect(ids((await api().get('/api/bills').expect(200)).body)).toEqual([mine, other].sort());
     }
     const employees = (await pm.api().get('/api/employees').expect(200)).body as Array<{ id: string; dailyCost: number }>;
+    expect(employees.find((e) => e.id === engineer.employeeId)!.dailyCost).toBe(1000);
+  });
+
+  it('sends a Site Lead BOQ shares instead of rates, so progress works without rupees', async () => {
+    await admin().post(`/api/projects/${mine}/boq-items`).send({ srNo: '2', description: 'Grille', uom: 'nos', contractQty: 10, rate: 30000 }).expect(201);
+    const items = (await engineer.api().get(`/api/boq-items?projectId=${mine}`).expect(200)).body as Array<{ contractQty: number; rate: number }>;
+    // 100 × ₹1,000 and 10 × ₹30,000: a quarter and three quarters of the BOQ.
+    expect(items.map((i) => Math.round(i.contractQty * i.rate * 100) / 100).sort((a, b) => a - b)).toEqual([25, 75]);
+    expect(items.some((i) => i.rate === 1000 || i.rate === 30000)).toBe(false);
+    const full = (await admin().get(`/api/boq-items?projectId=${mine}`).expect(200)).body as Array<{ rate: number }>;
+    expect(full.map((i) => i.rate).sort((a, b) => a - b)).toEqual([1000, 30000]);
+  });
+
+  it('shows a Site Lead only their own login and the people around their projects', async () => {
+    const users = (await engineer.api().get('/api/users').expect(200)).body as Array<{ employeeId: string }>;
+    expect(users.map((u) => u.employeeId)).toEqual([engineer.employeeId]);
+    const people = ((await engineer.api().get('/api/employees').expect(200)).body as Array<{ id: string }>).map((e) => e.id);
+    expect(people).toContain(engineer.employeeId);
+    expect(people).toContain(pm.employeeId); // manages their project
+    expect(people).not.toContain(stranger);
+    await engineer.api().get(`/api/employees/${stranger}`).expect(404);
+  });
+
+  it('shows a Site Lead instruments in the store and at their sites, not elsewhere', async () => {
+    const ids = ((await engineer.api().get('/api/instruments').expect(200)).body as Array<{ id: string; assetValue: number }>).map((i) => i.id);
+    expect(ids).toContain(inStore);
+    expect(ids).not.toContain(atOther);
+    await engineer.api().get(`/api/instruments/${atOther}`).expect(404);
+    expect(((await admin().get('/api/instruments').expect(200)).body as Array<{ id: string }>).map((i) => i.id)).toContain(atOther);
+  });
+
+  it('lets only Admin give logins, and HR manage employees', async () => {
+    const login = { employeeId: stranger, role: 'site_engineer', password: 'start-pass-1' };
+    await accounts().post('/api/users').send(login).expect(403);
+    await hr.api().post('/api/users').send(login).expect(403);
+    await pm.api().post('/api/users').send(login).expect(403);
+    const person = { name: `New ${run}`, email: `new.${run}@test.aerosyshvac.in`, department: 'Engineering', designation: 'Engineer', dailyCost: 2500, joiningDate: '2020-01-01' };
+    await accounts().post('/api/employees').send(person).expect(403);
+    await hr.api().post('/api/employees').send(person).expect(201);
+  });
+
+  it('shows HR every project but no project money', async () => {
+    const api = hr.api;
+    const projects = (await api().get('/api/projects').expect(200)).body as Array<{ id: string; contractValue: number }>;
+    expect(projects.map((p) => p.id)).toEqual(expect.arrayContaining([mine, other]));
+    expect(projects.every((p) => p.contractValue === 0)).toBe(true);
+    expect((await api().get('/api/bills').expect(200)).body).toEqual([]);
+    expect((await api().get('/api/project-costs').expect(200)).body).toEqual([]);
+    expect((await api().get('/api/expenses').expect(200)).body).toEqual([]);
+    // HR keeps rates: they enter them.
+    const employees = (await api().get('/api/employees').expect(200)).body as Array<{ id: string; dailyCost: number }>;
     expect(employees.find((e) => e.id === engineer.employeeId)!.dailyCost).toBe(1000);
   });
 });

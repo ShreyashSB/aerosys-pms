@@ -30,7 +30,7 @@ const DEPARTMENT_DEFAULTS: Record<Department, { appRole: Role | ""; isSiteEngine
   Engineering: { appRole: "site_engineer", isSiteEngineer: true },
   Service: { appRole: "", isSiteEngineer: true },
   Accounts: { appRole: "accounts", isSiteEngineer: false },
-  Admin: { appRole: "", isSiteEngineer: false },
+  Admin: { appRole: "hr", isSiteEngineer: false },
 };
 
 function Section({ title, children, className = "sm:grid-cols-2" }: { title: string; children: ReactNode; className?: string }) {
@@ -106,7 +106,9 @@ export function EmployeeFormDialog({
   employee?: Employee;
   defaults?: Partial<Values>;
 }) {
-  const { users } = useAuth();
+  const { users, can: canDo } = useAuth();
+  // Only Admin gives or changes logins; HR edits everything else about a person.
+  const canLogins = canDo("user.manage");
   const { data: allEmployees } = useEmployees();
   const create = useCreateEmployee();
   const update = useUpdateEmployee();
@@ -127,7 +129,7 @@ export function EmployeeFormDialog({
     baseCountry: e?.baseCountry ?? guess?.country ?? DEFAULT_COUNTRY,
     baseState: e?.baseState ?? guess?.state ?? (e ? "" : "Maharashtra"),
     baseCity: e?.baseCity ?? guess?.city ?? (e ? "" : "Pune"),
-    appRole: e ? (users.find((u) => u.employeeId === e.id)?.role ?? "") : DEPARTMENT_DEFAULTS.Engineering.appRole,
+    appRole: e ? (users.find((u) => u.employeeId === e.id)?.role ?? "") : canLogins ? DEPARTMENT_DEFAULTS.Engineering.appRole : "",
     password: "",
     ...(!e ? defaults : {}),
     };
@@ -142,7 +144,7 @@ export function EmployeeFormDialog({
   useEffect(() => {
     if (open) {
       form.reset(toValues(employee));
-      chosen.current = { appRole: !!employee, isSiteEngineer: !!employee };
+      chosen.current = { appRole: !!employee || !canLogins, isSiteEngineer: !!employee };
     }
   }, [open, employee?.id]);
 
@@ -164,8 +166,9 @@ export function EmployeeFormDialog({
       name: vals.name.trim(),
       designation: vals.designation.trim(),
       dailyCost: Number(vals.dailyCost),
-      appRole: vals.appRole || null,
-      password: vals.password || undefined,
+      // Left out entirely without user.manage, so saving never touches the login.
+      appRole: canLogins ? vals.appRole || null : undefined,
+      password: canLogins ? vals.password || undefined : undefined,
       baseCity: canonicalCity(vals.baseCountry, vals.baseState, vals.baseCity, others),
       baseLocation: canonicalCity(vals.baseCountry, vals.baseState, vals.baseCity, others),
     };
@@ -275,7 +278,7 @@ export function EmployeeFormDialog({
           </Section>
 
           <Section title="Job">
-            <Field label="Department" htmlFor="e-dept" hint={employee ? undefined : "Fills in app access below"}>
+            <Field label="Department" htmlFor="e-dept" hint={employee ? undefined : canLogins ? "Fills in app access below" : undefined}>
               <Select id="e-dept" value={v.department} onChange={(e) => setDepartment(e.target.value as Department)}>
                 {DEPARTMENTS.map((d) => (
                   <option key={d}>{d}</option>
@@ -326,7 +329,7 @@ export function EmployeeFormDialog({
             </label>
           </Section>
 
-          <Section title="App access">
+          {canLogins && <Section title="App access">
             <Field
               label="Can sign in as"
               htmlFor="e-role"
@@ -361,7 +364,7 @@ export function EmployeeFormDialog({
                 <Input id="e-pass" type="text" autoComplete="off" value={v.password} onChange={(e) => set("password", e.target.value)} aria-invalid={!!errors.password} />
               </Field>
             )}
-          </Section>
+          </Section>}
         </form>
       </DialogContent>
     </Dialog>

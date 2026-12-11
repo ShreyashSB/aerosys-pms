@@ -15,9 +15,10 @@ describe('Money (e2e)', () => {
   let engineerId: string;
   let projectId: string;
 
+  // Admin adds the people: Accounts no longer manages employees.
   const employee = async (name: string) =>
     (
-      await api()
+      await admin()
         .post('/api/employees')
         .send({ name, email: `${name.toLowerCase().replace(/\s/g, '.')}.${run}@aerosyshvac.in`, department: 'Engineering', designation: 'Engineer', dailyCost: 2500, joiningDate: '2020-01-01' })
         .expect(201)

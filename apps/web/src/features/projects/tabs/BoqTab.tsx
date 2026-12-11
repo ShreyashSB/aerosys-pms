@@ -13,7 +13,7 @@ import { useClosePeriod, useDeleteBoqItem } from "@/hooks/mutations";
 import { boqRows, type BoqRow, type ProjectPerformance } from "@/domain/performance";
 import { progressHealth } from "@/domain/health";
 import { formatDate, formatINR, formatINRShort, formatNumber, formatPct } from "@/lib/format";
-import { downloadCsv, toCsv } from "@/lib/csv";
+import { downloadCsv, toCsv, type CsvColumn } from "@/lib/csv";
 import { cn } from "@/lib/utils";
 import type { BoqItem, Project } from "@/types/models";
 import { BoqItemDetail, BoqItemDialog, ExecutionDialog } from "../boq/BoqDialogs";
@@ -49,7 +49,7 @@ export function BoqTab({
     (a, r) => ({ contract: a.contract + r.contractAmount, prev: a.prev + r.previousAmount, curr: a.curr + r.currentAmount, bal: a.bal + r.balanceAmount }),
     { contract: 0, prev: 0, curr: 0, bal: 0 },
   );
-  const mismatch = Math.abs(tot.contract - project.contractValue) > 1;
+  const mismatch = showAmounts && Math.abs(tot.contract - project.contractValue) > 1;
   const nextSrNo = String(rows.reduce((m, r) => Math.max(m, Number(r.item.srNo) || 0), 0) + 1);
   // keep dialogs in sync with fresh data
   const fresh = (r: BoqRow | null) => (r ? (rows.find((x) => x.item.id === r.item.id) ?? null) : null);
@@ -62,26 +62,47 @@ export function BoqTab({
         { header: "Item description", value: (r) => r.item.description },
         { header: "UOM", value: (r) => r.item.uom },
         { header: "Contract qty", value: (r) => r.item.contractQty },
-        { header: "Rate", value: (r) => r.item.rate },
-        { header: "Contract amount", value: (r) => Math.round(r.contractAmount) },
+        ...(showAmounts
+          ? ([
+              { header: "Rate", value: (r) => r.item.rate },
+              { header: "Contract amount", value: (r) => Math.round(r.contractAmount) },
+            ] as CsvColumn<BoqRow>[])
+          : []),
         { header: "Previous qty", value: (r) => r.previousQty },
         { header: "Current qty", value: (r) => r.currentQty },
         { header: "Balance qty", value: (r) => r.balanceQty },
-        { header: "Previous amount", value: (r) => Math.round(r.previousAmount) },
-        { header: "Current amount", value: (r) => Math.round(r.currentAmount) },
-        { header: "Balance amount", value: (r) => Math.round(r.balanceAmount) },
+        ...(showAmounts
+          ? ([
+              { header: "Previous amount", value: (r) => Math.round(r.previousAmount) },
+              { header: "Current amount", value: (r) => Math.round(r.currentAmount) },
+              { header: "Balance amount", value: (r) => Math.round(r.balanceAmount) },
+            ] as CsvColumn<BoqRow>[])
+          : []),
       ]),
     );
 
   const money = (n: number) => (showAmounts ? formatINR(n) : "—");
+  // Without amounts (Site Leads), the cards give each figure as a share of the whole BOQ instead.
+  const share = (n: number) => (tot.contract > 0 ? formatPct((n / tot.contract) * 100) : "—");
 
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        <KpiCard label="Work order (BOQ) value" value={formatINRShort(tot.contract)} sub={`${rows.length} items`} />
-        <KpiCard label="Executed value" value={formatINRShort(p.executedValue)} sub="Previous + current" />
-        <KpiCard label="Current period" value={formatINRShort(tot.curr)} sub={`Since ${formatDate(project.periodStart)}`} />
-        <KpiCard label="Balance value" value={formatINRShort(tot.bal)} sub="Yet to execute" />
+        {showAmounts ? (
+          <>
+            <KpiCard label="Work order (BOQ) value" value={formatINRShort(tot.contract)} sub={`${rows.length} items`} />
+            <KpiCard label="Executed value" value={formatINRShort(p.executedValue)} sub="Previous + current" />
+            <KpiCard label="Current period" value={formatINRShort(tot.curr)} sub={`Since ${formatDate(project.periodStart)}`} />
+            <KpiCard label="Balance value" value={formatINRShort(tot.bal)} sub="Yet to execute" />
+          </>
+        ) : (
+          <>
+            <KpiCard label="BOQ items" value={String(rows.length)} sub="On this work order" />
+            <KpiCard label="Executed" value={share(tot.prev + tot.curr)} sub="Of the BOQ, previous + current" />
+            <KpiCard label="Current period" value={share(tot.curr)} sub={`Since ${formatDate(project.periodStart)}`} />
+            <KpiCard label="Balance" value={share(tot.bal)} sub="Of the BOQ, yet to execute" />
+          </>
+        )}
         <KpiCard label="Progress (value-weighted)" value={formatPct(p.progress * 100)} health={progressHealth(p, project)} onClick={() => onExplain("progress")} />
       </div>
 
