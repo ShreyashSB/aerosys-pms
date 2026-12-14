@@ -188,6 +188,7 @@ export function ProjectDetailPage() {
           <OverviewTab
             project={project}
             perf={p}
+            budget={data.budgets.get(project.id) ?? null}
             settings={data.settings}
             showFinance={showFinance}
             showDetail={showDetail}

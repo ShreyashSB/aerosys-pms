@@ -59,6 +59,8 @@ export const employees = pgTable('employees', {
   /** active, on_leave or inactive. */
   status: text('status').notNull().default('active'),
   isSiteEngineer: boolean('is_site_engineer').notNull().default(false),
+  /** engineer or technician, for the planning page's split; null for office staff. Costing is the same either way. */
+  workType: text('work_type'),
   /**
    * Where the employee is based, picked from the same Country / State / City list as projects (src/projects/places.ts)
    * so DA compares like with like. `baseCity` can also be a town that isn't in the built-in list, added from the
@@ -220,7 +222,7 @@ export const settings = pgTable(
   {
     id: integer('id').primaryKey().default(1),
     companyName: text('company_name').notNull().default('Aerosys HVAC Solutions Pvt Ltd'),
-    deadlineAlertDays: integer('deadline_alert_days').notNull().default(14),
+    deadlineAlertDays: integer('deadline_alert_days').notNull().default(15),
     hoursPerManDay: numeric('hours_per_man_day', { precision: 4, scale: 2, mode: 'number' }).notNull().default(8),
     /** performance or budget. */
     projectionMethod: text('projection_method').notNull().default('performance'),
@@ -556,6 +558,28 @@ export const siteAttendance = pgTable(
   ],
 );
 
+/**
+ * Leave, planned ahead or taken on the day: one row per stretch of days off.
+ * The planning page shows who is on leave and counts the days in its team chart.
+ */
+export const leaves = pgTable(
+  'leaves',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    employeeId: uuid('employee_id').notNull().references(() => employees.id, { onDelete: 'cascade' }),
+    fromDate: date('from_date', { mode: 'string' }).notNull(),
+    toDate: date('to_date', { mode: 'string' }).notNull(),
+    note: text('note').notNull().default(''),
+    recordedById: uuid('recorded_by_id').references(() => employees.id, { onDelete: 'set null' }),
+    ...timestamps,
+  },
+  (t) => [
+    index('leaves_employee_idx').on(t.employeeId),
+    index('leaves_dates_idx').on(t.fromDate, t.toDate),
+    check('leaves_dates_check', sql`${t.toDate} >= ${t.fromDate}`),
+  ],
+);
+
 /** Row types inferred from the tables: what a SELECT returns and what an INSERT accepts. */
 export type Client = typeof clients.$inferSelect;
 export type NewClient = typeof clients.$inferInsert;
@@ -580,3 +604,4 @@ export type EngineerReview = typeof engineerReviews.$inferSelect;
 export type UserRow = typeof users.$inferSelect;
 export type AuditRow = typeof auditLog.$inferSelect;
 export type SiteAttendanceRow = typeof siteAttendance.$inferSelect;
+export type LeaveRow = typeof leaves.$inferSelect;

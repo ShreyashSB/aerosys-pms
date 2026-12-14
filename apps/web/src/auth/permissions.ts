@@ -33,6 +33,8 @@ export type Permission =
   | "attendance.track" // the attendance tracker page: see and mark who was present, where and when
   | "history.view" // the change history: who changed what, and when
   | "user.manage" // logins: create them, change roles, reset passwords, switch them off (Admin only)
+  | "budget.view" // each project's budget left (budgeted total cost less cost to date): Admin, Lead, Site Lead
+  | "leave.manage" // record and remove leave on the planning page
   | "settings.manage";
 
 export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
@@ -44,17 +46,17 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "instrument.view", "instrument.viewAll", "instrument.manage", "engineer.view", "engineer.manage",
     "employee.view", "employee.manage", "report.view", "settings.manage", "boq.edit", "log.create", "document.upload",
     "engineer.review", "history.view", "attendance.track", "project.costs.edit",
-    "expense.create", "bill.manage", "user.manage",
+    "expense.create", "bill.manage", "user.manage", "budget.view", "leave.manage",
   ],
   // Lead: every project with its revenue, total cost and profit, but no cost breakdown, rates or budget.
   // Changes only on projects they manage.
   project_manager: [
     "dashboard.portfolio", "project.viewAll", "project.edit", "project.status", "project.assign", "finance.view",
     "instrument.view", "instrument.viewAll", "instrument.manage", "engineer.view", "boq.edit", "log.create", "document.upload",
-    "engineer.review", "attendance.track", "report.view",
+    "engineer.review", "attendance.track", "report.view", "budget.view", "leave.manage",
   ],
   // Site Lead: assigned projects only; their sites' expenses, but no other money. Reviews their team.
-  site_engineer: ["instrument.view", "engineer.review"],
+  site_engineer: ["instrument.view", "engineer.review", "budget.view"],
   // Accounts: records expenses, vendor bills and client invoices; sees progress, not project totals.
   accounts: [
     "dashboard.portfolio", "project.viewAll", "project.costs.edit", "bill.manage",
@@ -64,7 +66,7 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   // HR: employees, their rates, DA, allowances and expenses in rupees; a project's cost and revenue only as a %.
   hr: [
     "dashboard.portfolio", "project.viewAll", "manpower.share", "report.view", "finance.people", "expense.viewAll",
-    "employee.view", "employee.manage", "rates.view", "engineer.view", "attendance.track",
+    "employee.view", "employee.manage", "rates.view", "engineer.view", "attendance.track", "leave.manage",
   ],
 };
 
@@ -80,7 +82,7 @@ export const ROLE_LABELS: Record<Role, string> = {
 export const ROLE_DESCRIPTIONS: Record<Role, string> = {
   management: "Full access: everything any other role can see or do, including logins.",
   project_manager: "All projects; team assignments, daily logs, BOQ and instruments on the projects they manage.",
-  site_engineer: "Assigned projects only: progress and instruments, no money.",
+  site_engineer: "Assigned projects only: progress, budget left and instruments; no other money.",
   accounts: "Records expenses, bills, invoices and project costs; financial reports.",
   hr: "Employees, their rates and base locations, and attendance. No project money.",
 };

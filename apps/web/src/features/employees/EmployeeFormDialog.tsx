@@ -16,7 +16,7 @@ import { MIN_PASSWORD } from "@/features/auth/ChangePasswordForm";
 import { CreatableSelect } from "@/components/common/CreatableSelect";
 import { COUNTRIES, DEFAULT_COUNTRY, findCountry, findState } from "@/domain/places";
 import { addedCities, baseSuggestion, canonicalCity } from "@/domain/baseLocation";
-import type { Department, Employee, EmployeeStatus, Role } from "@/types/models";
+import type { Department, Employee, EmployeeStatus, Role, WorkType } from "@/types/models";
 
 const DEPARTMENTS: Department[] = ["Management", "Projects", "Engineering", "Service", "Accounts", "Admin"];
 
@@ -24,13 +24,13 @@ const DEPARTMENTS: Department[] = ["Management", "Projects", "Engineering", "Ser
  * What a new person in each department usually needs. Picking the department
  * fills in app access and site work with these; both can still be changed.
  */
-const DEPARTMENT_DEFAULTS: Record<Department, { appRole: Role | ""; isSiteEngineer: boolean }> = {
-  Management: { appRole: "management", isSiteEngineer: false },
-  Projects: { appRole: "project_manager", isSiteEngineer: false },
-  Engineering: { appRole: "site_engineer", isSiteEngineer: true },
-  Service: { appRole: "", isSiteEngineer: true },
-  Accounts: { appRole: "accounts", isSiteEngineer: false },
-  Admin: { appRole: "hr", isSiteEngineer: false },
+const DEPARTMENT_DEFAULTS: Record<Department, { appRole: Role | ""; isSiteEngineer: boolean; workType: WorkType | "" }> = {
+  Management: { appRole: "management", isSiteEngineer: false, workType: "" },
+  Projects: { appRole: "project_manager", isSiteEngineer: false, workType: "" },
+  Engineering: { appRole: "site_engineer", isSiteEngineer: true, workType: "engineer" },
+  Service: { appRole: "", isSiteEngineer: true, workType: "technician" },
+  Accounts: { appRole: "accounts", isSiteEngineer: false, workType: "" },
+  Admin: { appRole: "hr", isSiteEngineer: false, workType: "" },
 };
 
 function Section({ title, children, className = "sm:grid-cols-2" }: { title: string; children: ReactNode; className?: string }) {
@@ -53,6 +53,8 @@ type Values = {
   joiningDate: string;
   status: EmployeeStatus;
   isSiteEngineer: boolean;
+  /** Engineer or technician; "" for office staff. */
+  workType: WorkType | "";
   baseCountry: string;
   baseState: string;
   baseCity: string;
@@ -126,6 +128,7 @@ export function EmployeeFormDialog({
     joiningDate: e?.joiningDate ?? todayISO(),
     status: e?.status ?? "active",
     isSiteEngineer: e?.isSiteEngineer ?? DEPARTMENT_DEFAULTS.Engineering.isSiteEngineer,
+    workType: e ? (e.workType ?? "") : DEPARTMENT_DEFAULTS.Engineering.workType,
     baseCountry: e?.baseCountry ?? guess?.country ?? DEFAULT_COUNTRY,
     baseState: e?.baseState ?? guess?.state ?? (e ? "" : "Maharashtra"),
     baseCity: e?.baseCity ?? guess?.city ?? (e ? "" : "Pune"),
@@ -140,11 +143,11 @@ export function EmployeeFormDialog({
   const { values: v, errors, set } = form;
 
   // Once someone picks access or site work by hand, a later department change leaves them alone.
-  const chosen = useRef({ appRole: false, isSiteEngineer: false });
+  const chosen = useRef({ appRole: false, isSiteEngineer: false, workType: false });
   useEffect(() => {
     if (open) {
       form.reset(toValues(employee));
-      chosen.current = { appRole: !!employee || !canLogins, isSiteEngineer: !!employee };
+      chosen.current = { appRole: !!employee || !canLogins, isSiteEngineer: !!employee, workType: !!employee };
     }
   }, [open, employee?.id]);
 
@@ -157,6 +160,7 @@ export function EmployeeFormDialog({
     set("department", d);
     if (!chosen.current.appRole) set("appRole", DEPARTMENT_DEFAULTS[d].appRole);
     if (!chosen.current.isSiteEngineer) set("isSiteEngineer", DEPARTMENT_DEFAULTS[d].isSiteEngineer);
+    if (!chosen.current.workType) set("workType", DEPARTMENT_DEFAULTS[d].workType);
   };
 
   const submit = form.handleSubmit((vals) => {
@@ -165,6 +169,7 @@ export function EmployeeFormDialog({
       code: vals.code.trim(),
       name: vals.name.trim(),
       designation: vals.designation.trim(),
+      workType: vals.workType || null,
       dailyCost: Number(vals.dailyCost),
       // Left out entirely without user.manage, so saving never touches the login.
       appRole: canLogins ? vals.appRole || null : undefined,
@@ -287,6 +292,20 @@ export function EmployeeFormDialog({
             </Field>
             <Field label="Designation" htmlFor="e-desig" required error={errors.designation}>
               <Input id="e-desig" value={v.designation} onChange={(e) => set("designation", e.target.value)} placeholder="e.g. Site Engineer" aria-invalid={!!errors.designation} />
+            </Field>
+            <Field label="Engineer or technician" htmlFor="e-worktype" hint="Splits the team on the planning page. Costing is the same.">
+              <Select
+                id="e-worktype"
+                value={v.workType}
+                onChange={(e) => {
+                  chosen.current.workType = true;
+                  set("workType", e.target.value as WorkType | "");
+                }}
+              >
+                <option value="engineer">Engineer</option>
+                <option value="technician">Technician</option>
+                <option value="">Neither (office staff)</option>
+              </Select>
             </Field>
             <Field
               label="Daily cost (₹ / day)"

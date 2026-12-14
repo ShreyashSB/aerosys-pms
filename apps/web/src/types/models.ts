@@ -23,6 +23,19 @@ export interface User {
 
 export type Department = "Management" | "Projects" | "Engineering" | "Accounts" | "Admin" | "Service";
 export type EmployeeStatus = "active" | "on_leave" | "inactive";
+export type WorkType = "engineer" | "technician";
+
+/** Days off for one person, planned ahead or taken on the day (both dates included). */
+export interface Leave {
+  id: ID;
+  employeeId: ID;
+  fromDate: ISODate;
+  toDate: ISODate;
+  note: string;
+  recordedById: ID | null;
+  createdAt: ISODateTime;
+}
+export type LeaveInput = Pick<Leave, "employeeId" | "fromDate" | "toDate" | "note">;
 
 export interface Employee {
   id: ID;
@@ -40,6 +53,8 @@ export interface Employee {
   joiningDate: ISODate;
   status: EmployeeStatus;
   isSiteEngineer: boolean;
+  /** Engineer or technician, for the planning page's split; null for office staff. Costing is the same either way. */
+  workType?: WorkType | null;
   /**
    * Where the employee is based, from the same Country / State / City list as projects (see domain/baseLocation.ts).
    * Null on older employees until someone picks their city.
@@ -387,6 +402,7 @@ export type AuditEntity =
   | "document"
   | "reviews"
   | "site_attendance"
+  | "leave"
   | "settings";
 
 export type AuditAction = "create" | "update" | "delete";

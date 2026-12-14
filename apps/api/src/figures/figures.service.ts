@@ -61,6 +61,7 @@ export class FiguresService {
       level: scope.level,
       shares: can(scope.user.role, 'manpower.share'),
       today: todayIST(),
+      budgets: can(scope.user.role, 'budget.view'),
     });
   }
 

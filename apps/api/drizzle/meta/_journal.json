@@ -155,6 +155,13 @@
       "when": 1796988607877,
       "tag": "0021_users_role_hr",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797242857704,
+      "tag": "0022_planning_leaves_work_type",
+      "breakpoints": true
     }
   ]
 }

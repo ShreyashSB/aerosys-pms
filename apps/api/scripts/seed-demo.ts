@@ -207,6 +207,11 @@ export async function seedDemo(db: Database) {
       })),
     );
 
+    await insert(
+      s.leaves,
+      (demo.leaves ?? []).map((l) => ({ ...l, id: id(l.id), employeeId: id(l.employeeId), recordedById: optId(l.recordedById), createdAt: new Date(l.createdAt) })),
+    );
+
     // Audience employee ids are an array, not a foreign key, so they are mapped by hand.
     await insert(
       s.notifications,
