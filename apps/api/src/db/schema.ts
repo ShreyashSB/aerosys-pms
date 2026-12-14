@@ -580,6 +580,56 @@ export const leaves = pgTable(
   ],
 );
 
+/**
+ * Planning details of a future (Planning status) project: how firm it is, a comment, and what it needs, for the
+ * planning page's "can we take it up" check. One row per project, made when someone first saves the details.
+ */
+export const projectPlans = pgTable(
+  'project_plans',
+  {
+    projectId: uuid('project_id').primaryKey().references(() => projects.id, { onDelete: 'cascade' }),
+    /** enquiry, tender or confirmed. */
+    stage: text('stage').notNull().default('enquiry'),
+    comment: text('comment').notNull().default(''),
+    needEngineers: integer('need_engineers').notNull().default(0),
+    needTechnicians: integer('need_technicians').notNull().default(0),
+    needInstruments: integer('need_instruments').notNull().default(0),
+    /** Manual checks by Admin: the budget and the scope of work look workable. */
+    budgetChecked: boolean('budget_checked').notNull().default(false),
+    scopeChecked: boolean('scope_checked').notNull().default(false),
+    updatedById: uuid('updated_by_id').references(() => employees.id, { onDelete: 'set null' }),
+    ...timestamps,
+  },
+  (t) => [
+    check('project_plans_stage_check', sql`${t.stage} IN ('enquiry', 'tender', 'confirmed')`),
+    check('project_plans_needs_check', sql`${t.needEngineers} >= 0 AND ${t.needTechnicians} >= 0 AND ${t.needInstruments} >= 0`),
+  ],
+);
+
+/**
+ * The week-wise plan: which site each person goes to in a week (weeks start on Monday). One row per person per
+ * week. The planning page compares it with where they actually were.
+ */
+export const weekPlans = pgTable(
+  'week_plans',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    weekStart: date('week_start', { mode: 'string' }).notNull(),
+    employeeId: uuid('employee_id').notNull().references(() => employees.id, { onDelete: 'cascade' }),
+    /** The project site; deleting the project keeps the row, without a site. */
+    projectId: uuid('project_id').references(() => projects.id, { onDelete: 'set null' }),
+    /** A place that is not a project, e.g. "Head office" or "Training". Used when projectId is empty. */
+    otherSite: text('other_site').notNull().default(''),
+    note: text('note').notNull().default(''),
+    recordedById: uuid('recorded_by_id').references(() => employees.id, { onDelete: 'set null' }),
+    ...timestamps,
+  },
+  (t) => [
+    unique('week_plans_employee_week_unique').on(t.employeeId, t.weekStart),
+    index('week_plans_week_idx').on(t.weekStart),
+  ],
+);
+
 /** Row types inferred from the tables: what a SELECT returns and what an INSERT accepts. */
 export type Client = typeof clients.$inferSelect;
 export type NewClient = typeof clients.$inferInsert;
@@ -605,3 +655,5 @@ export type UserRow = typeof users.$inferSelect;
 export type AuditRow = typeof auditLog.$inferSelect;
 export type SiteAttendanceRow = typeof siteAttendance.$inferSelect;
 export type LeaveRow = typeof leaves.$inferSelect;
+export type ProjectPlanRow = typeof projectPlans.$inferSelect;
+export type WeekPlanRow = typeof weekPlans.$inferSelect;

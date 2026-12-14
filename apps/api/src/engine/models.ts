@@ -38,6 +38,40 @@ export interface Leave {
 }
 export type LeaveInput = Pick<Leave, "employeeId" | "fromDate" | "toDate" | "note">;
 
+/** How firm a future (Planning status) project is. */
+export type PlanStage = "enquiry" | "tender" | "confirmed";
+
+/** Planning details of a future project: its stage, a comment and what it needs, for "can we take it up". */
+export interface ProjectPlanInput {
+  stage: PlanStage;
+  comment: string;
+  needEngineers: number;
+  needTechnicians: number;
+  needInstruments: number;
+  /** Manual checks: the budget and the scope of work look workable. */
+  budgetChecked: boolean;
+  scopeChecked: boolean;
+}
+export interface ProjectPlan extends ProjectPlanInput {
+  projectId: ID;
+  updatedById: ID | null;
+  updatedAt: ISODateTime;
+}
+
+/** Where one person is planned to be in a week (weekStart is a Monday): a project site or another place. */
+export interface WeekPlanEntryInput {
+  employeeId: ID;
+  projectId: ID | null;
+  otherSite: string;
+  note: string;
+}
+export interface WeekPlanEntry extends WeekPlanEntryInput {
+  id: ID;
+  weekStart: ISODate;
+  recordedById: ID | null;
+  updatedAt: ISODateTime;
+}
+
 export interface Employee {
   id: ID;
   code: string; // EMP-001
@@ -404,6 +438,8 @@ export type AuditEntity =
   | "reviews"
   | "site_attendance"
   | "leave"
+  | "project_plan"
+  | "week_plan"
   | "settings";
 
 export type AuditAction = "create" | "update" | "delete";

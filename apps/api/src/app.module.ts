@@ -21,6 +21,7 @@ import { ProjectsModule } from './projects/projects.module.js';
 import { ReviewsModule } from './reviews/reviews.module.js';
 import { SiteAttendanceModule } from './site-attendance/site-attendance.module.js';
 import { LeavesModule } from './leaves/leaves.module.js';
+import { PlanningModule } from './planning/planning.module.js';
 import { SettingsModule } from './settings/settings.module.js';
 import { UsersModule } from './users/users.module.js';
 
@@ -50,6 +51,7 @@ import { UsersModule } from './users/users.module.js';
     ReviewsModule,
     SiteAttendanceModule,
     LeavesModule,
+    PlanningModule,
     FiguresModule,
   ],
 })

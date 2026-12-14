@@ -15,6 +15,7 @@ import {
   billService,
   attendanceService,
   leaveService,
+  planningService,
 } from "@/services";
 import type { AttendanceQuery, User } from "@/types/models";
 
@@ -38,6 +39,8 @@ export const qk = {
   lookups: ["lookups"] as const,
   siteAttendance: ["siteAttendance"] as const,
   leaves: ["leaves"] as const,
+  projectPlans: ["projectPlans"] as const,
+  weekPlans: ["weekPlans"] as const,
   figures: ["figures"] as const,
   notifications: (userId?: string) => ["notifications", userId] as const,
 };
@@ -66,6 +69,12 @@ export const useAttendanceMarks = (q: AttendanceQuery) =>
 /** Leave overlapping a date range. Not part of useAppData: only the planning page reads it. */
 export const useLeaves = (from: string, to: string) =>
   useQuery({ queryKey: [...qk.leaves, from, to], queryFn: () => leaveService.list(from, to), placeholderData: (prev) => prev });
+
+/** Planning details of future projects (planning page only). */
+export const useProjectPlans = () => useQuery({ queryKey: qk.projectPlans, queryFn: planningService.listProjectPlans });
+/** Week-wise plan for weeks starting in a range (planning page only). */
+export const useWeekPlans = (from: string, to: string) =>
+  useQuery({ queryKey: [...qk.weekPlans, from, to], queryFn: () => planningService.listWeeks(from, to), placeholderData: (prev) => prev });
 
 export const useNotifications = (user: User | null) =>
   useQuery({

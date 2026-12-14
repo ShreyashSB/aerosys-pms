@@ -12,6 +12,8 @@ import type {
   AppNotification,
   AttendanceMark,
   Leave,
+  ProjectPlan,
+  WeekPlanEntry,
   AppSettings,
   BoqExecution,
   BoqItem,
@@ -237,4 +239,11 @@ export const leaveService: Service<"leaveService"> = {
   list: (from, to) => http.get<Leave[]>(`/api/leaves?from=${from}&to=${to}`),
   create: (input) => http.post<Leave>("/api/leaves", input),
   remove: (id) => http.delete(`/api/leaves/${id}`),
+};
+
+export const planningService: Service<"planningService"> = {
+  listProjectPlans: () => http.get<ProjectPlan[]>("/api/project-plans"),
+  saveProjectPlan: (projectId, input) => http.put<ProjectPlan>(`/api/project-plans/${projectId}`, input),
+  listWeeks: (from, to) => http.get<WeekPlanEntry[]>(`/api/week-plans?from=${from}&to=${to}`),
+  saveWeek: (weekStart, entries, clear) => http.put<WeekPlanEntry[]>(`/api/week-plans/${weekStart}`, { entries, clear }),
 };

@@ -13,6 +13,8 @@ import {
   instrumentDeployments,
   instruments,
   leaves,
+  projectPlans,
+  weekPlans,
   projectBills,
   projectCosts,
   projectDocuments,
@@ -352,6 +354,42 @@ export const AUDIT_ENTITIES = {
       projectId: null,
       values: { employee: name, from: l.fromDate, to: l.toDate, note: l.note },
     };
+  },
+
+  /** A future project's planning details; the id is the project's. */
+  async project_plan(db, projectId) {
+    if (!/^[0-9a-f-]{36}$/i.test(projectId)) return null;
+    const [p] = await db.select().from(projectPlans).where(eq(projectPlans.projectId, projectId));
+    if (!p) return null;
+    return {
+      label: 'Planning details',
+      projectId,
+      values: {
+        stage: p.stage,
+        comment: p.comment,
+        needEngineers: p.needEngineers,
+        needTechnicians: p.needTechnicians,
+        needInstruments: p.needInstruments,
+        budgetChecked: p.budgetChecked,
+        scopeChecked: p.scopeChecked,
+      },
+    };
+  },
+
+  /** One week of the week-wise plan; the id is the Monday. Each person's site reads as one line. */
+  async week_plan(db, weekStart) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(weekStart)) return null;
+    const rows = await db
+      .select({ name: employees.name, projectCode: projects.code, otherSite: weekPlans.otherSite, note: weekPlans.note })
+      .from(weekPlans)
+      .innerJoin(employees, eq(employees.id, weekPlans.employeeId))
+      .leftJoin(projects, eq(projects.id, weekPlans.projectId))
+      .where(eq(weekPlans.weekStart, weekStart))
+      .orderBy(asc(employees.name));
+    if (rows.length === 0) return null;
+    const values: Record<string, unknown> = {};
+    for (const r of rows) values[`Week plan · ${r.name}`] = [r.projectCode ?? r.otherSite, r.note].filter(Boolean).join(' · ');
+    return { label: `Week plan, week of ${weekStart}`, projectId: null, values };
   },
 
   async settings(db) {

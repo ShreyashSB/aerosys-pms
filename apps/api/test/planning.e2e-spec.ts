@@ -100,4 +100,49 @@ describe('Planning (e2e)', () => {
     expect(await budgetOf(hr)).toBeUndefined();
     expect(await budgetOf(accounts)).toBeUndefined();
   });
+
+  it('saves a future project\'s planning details for Admin and Lead, and shows them to everyone who sees the project', async () => {
+    const body = { stage: 'tender', comment: 'Client meeting next week', needEngineers: 3, needTechnicians: 2, needInstruments: 1, budgetChecked: true, scopeChecked: false };
+    await lead().put(`/api/project-plans/${projectId}`).send(body).expect(200);
+    await hr().put(`/api/project-plans/${projectId}`).send(body).expect(403);
+    await admin().put(`/api/project-plans/${projectId}`).send({ ...body, stage: 'maybe' }).expect(400);
+    await admin().put(`/api/project-plans/${projectId}`).send({ ...body, needEngineers: -1 }).expect(400);
+    const saved = (await admin().put(`/api/project-plans/${projectId}`).send({ ...body, stage: 'confirmed' }).expect(200)).body;
+    expect(saved.stage).toBe('confirmed');
+    const mine = (await siteLead().get('/api/project-plans').expect(200)).body as Array<{ projectId: string; comment: string }>;
+    expect(mine.find((p) => p.projectId === projectId)?.comment).toBe('Client meeting next week');
+    const history = (await admin().get('/api/history').query({ entity: 'project_plan' }).expect(200)).body.entries as Array<{ entityId: string }>;
+    expect(history.some((h) => h.entityId === projectId)).toBe(true);
+  });
+
+  it('saves a week plan on Mondays only, replaces and clears people, and keeps it in the history', async () => {
+    // A Monday of its own for each run.
+    const monday = (() => {
+      const d = new Date(base.getTime());
+      d.setUTCDate(d.getUTCDate() + ((8 - d.getUTCDay()) % 7 || 7));
+      return iso(d);
+    })();
+    const tuesday = iso(new Date(new Date(`${monday}T00:00:00Z`).getTime() + 86400_000));
+    await admin().put(`/api/week-plans/${tuesday}`).send({ entries: [] }).expect(400);
+    await hr().put(`/api/week-plans/${monday}`).send({ entries: [] }).expect(403);
+    await admin().put(`/api/week-plans/${monday}`).send({ entries: [{ employeeId: tech }] }).expect(400);
+    const first = (
+      await lead()
+        .put(`/api/week-plans/${monday}`)
+        .send({ entries: [{ employeeId: tech, projectId }, { employeeId: siteLeadId, otherSite: 'Head office' }] })
+        .expect(200)
+    ).body as Array<{ employeeId: string; projectId: string | null; otherSite: string }>;
+    expect(first).toHaveLength(2);
+    const after = (
+      await admin()
+        .put(`/api/week-plans/${monday}`)
+        .send({ entries: [{ employeeId: siteLeadId, projectId }], clear: [tech] })
+        .expect(200)
+    ).body as Array<{ employeeId: string; projectId: string | null; otherSite: string }>;
+    expect(after).toEqual([expect.objectContaining({ employeeId: siteLeadId, projectId, otherSite: '' })]);
+    const seen = (await siteLead().get('/api/week-plans').query({ from: monday, to: monday }).expect(200)).body as unknown[];
+    expect(seen).toHaveLength(1);
+    const history = (await admin().get('/api/history').query({ entity: 'week_plan' }).expect(200)).body.entries as Array<{ entityId: string }>;
+    expect(history.some((h) => h.entityId === monday)).toBe(true);
+  });
 });

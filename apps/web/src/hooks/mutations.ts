@@ -16,6 +16,7 @@ import {
   billService,
   attendanceService,
   leaveService,
+  planningService,
 } from "@/services";
 import type { DailyLogInput } from "@/services/dailyLogService";
 import { LoginSetupError } from "@/services/api";
@@ -141,6 +142,20 @@ export const useCreateLeave = () =>
     [qk.leaves],
   );
 export const useDeleteLeave = () => useServiceMutation((id: string) => leaveService.remove(id), [qk.leaves]);
+
+// Planning: future projects and the week-wise plan ----------------------------
+export const useSaveProjectPlan = () =>
+  useServiceMutation(
+    ({ projectId, input, actorId }: { projectId: string; input: Parameters<typeof planningService.saveProjectPlan>[1]; actorId: string }) =>
+      planningService.saveProjectPlan(projectId, input, actorId),
+    [qk.projectPlans],
+  );
+export const useSaveWeekPlan = () =>
+  useServiceMutation(
+    ({ weekStart, entries, clear, actorId }: { weekStart: string; entries: Parameters<typeof planningService.saveWeek>[1]; clear: string[]; actorId: string }) =>
+      planningService.saveWeek(weekStart, entries, clear, actorId),
+    [qk.weekPlans],
+  );
 
 // Documents ------------------------------------------------------------------
 export const useUploadDocument = () =>

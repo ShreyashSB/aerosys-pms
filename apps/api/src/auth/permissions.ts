@@ -46,6 +46,7 @@ export type Permission =
   | 'user.manage' // logins: create them, change roles, reset passwords, switch them off (Admin only)
   | 'budget.view' // each project's expense budget left (allotted expenses less expenses to date): Admin, Lead, Site Lead
   | 'leave.manage' // record and remove leave on the planning page
+  | 'planning.manage' // future projects' planning details and the week-wise plan: Admin and Lead
   | 'settings.manage';
 
 export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
@@ -57,14 +58,14 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'instrument.view', 'instrument.viewAll', 'instrument.manage', 'engineer.view', 'engineer.manage',
     'employee.view', 'employee.manage', 'report.view', 'settings.manage', 'boq.edit', 'log.create', 'document.upload',
     'engineer.review', 'history.view', 'attendance.track', 'project.costs.edit',
-    'expense.create', 'bill.manage', 'user.manage', 'budget.view', 'leave.manage',
+    'expense.create', 'bill.manage', 'user.manage', 'budget.view', 'leave.manage', 'planning.manage',
   ],
   // Lead: every project with its revenue, total cost and profit, but no cost breakdown, rates or budget.
   // Changes only on projects they manage.
   project_manager: [
     'dashboard.portfolio', 'project.viewAll', 'project.edit', 'project.status', 'project.assign', 'finance.view',
     'instrument.view', 'instrument.viewAll', 'instrument.manage', 'engineer.view', 'boq.edit', 'log.create', 'document.upload',
-    'engineer.review', 'attendance.track', 'report.view', 'budget.view', 'leave.manage',
+    'engineer.review', 'attendance.track', 'report.view', 'budget.view', 'leave.manage', 'planning.manage',
   ],
   // Site Lead: assigned projects only; their sites' expenses, but no other money. Reviews their team.
   site_engineer: ['instrument.view', 'engineer.review', 'budget.view'],
