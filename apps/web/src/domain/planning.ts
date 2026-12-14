@@ -83,8 +83,11 @@ export function splitToday(employees: Employee[], today: ISODate, assignments: P
   return { split, people };
 }
 
-/** Sundays are the weekly off on site; they count as neither working nor idle. */
-export const isWorkingDay = (date: ISODate) => parseISODate(date).getDay() !== 0;
+/** Saturday and Sunday are the weekly off (Shreyash, 14 Dec 2026); they count as neither working nor idle. */
+export const isWorkingDay = (date: ISODate) => {
+  const day = parseISODate(date).getDay();
+  return day !== 0 && day !== 6;
+};
 
 /** `month` is yyyy-mm. Returns its first and last day. */
 export function monthRange(month: string): { from: ISODate; to: ISODate } {
@@ -94,7 +97,7 @@ export function monthRange(month: string): { from: ISODate; to: ISODate } {
 }
 
 /**
- * A month in person-days: every working day (not Sunday) of each engineer and technician, up to today for the
+ * A month in person-days: every working day (Monday to Friday) of each engineer and technician, up to today for the
  * current month. Future days are left out: they are planning, not what happened.
  */
 export function splitMonth(employees: Employee[], month: string, today: ISODate, assignments: ProjectAssignment[], projects: Map<string, Project>, leaves: Leave[]) {
