@@ -1,6 +1,6 @@
 /**
  * Pie of the engineers and technicians who are working, on leave or idle: today (people) or for a month
- * (person-days, Sundays left out). Each slice is also split by engineer and technician in the table beside it,
+ * (person-days, weekends left out). Each slice is also split by engineer and technician in the table beside it,
  * so the numbers never depend on telling colours apart.
  */
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
@@ -73,7 +73,7 @@ export function TeamChart({
         <div>
           <CardTitle>Engineers and technicians</CardTitle>
           <CardDescription>
-            {view === "today" ? "Who is working, on leave or idle today" : `Person-days over ${workingDays} working day${workingDays === 1 ? "" : "s"} (Sundays off)`}
+            {view === "today" ? "Who is working, on leave or idle today" : `Person-days over ${workingDays} working day${workingDays === 1 ? "" : "s"} (weekends off)`}
           </CardDescription>
         </div>
         <div className="flex items-center gap-2">

@@ -56,11 +56,11 @@ export interface Figures {
   budgets?: Record<string, BudgetLeft> | null;
 }
 
-/** A project's budgeted total cost against its cost to date, as shown in project health. */
+/** A project's allotted expenses budget against the expenses recorded to date, as shown in project health. */
 export interface BudgetLeft {
-  /** Budgeted total cost, as allotted by Admin. 0 when none was set. */
+  /** Allotted expenses budget, as set by Admin on the project. 0 when none was set. */
   budget: number;
-  /** Total cost to date. */
+  /** Expenses recorded to date. */
   spent: number;
   /** budget − spent; below 0 when over budget. */
   left: number;
@@ -216,7 +216,7 @@ export function computeFigures(
     const f = computeProjectPerformance(project, index, settings, opts.today);
     perf[project.id] = shapePerformance(f, opts.level);
     health[project.id] = overallHealth(f, shapeProject(project, opts.level), settings);
-    if (opts.budgets) budgets[project.id] = budgetLeft(project.estimatedCost, f.costs.total);
+    if (opts.budgets) budgets[project.id] = budgetLeft(project.allottedExpenses, f.consumedExpenses);
     if (project.status === "archived") continue;
     raw.manpower[project.id] = f.costs.wages;
     raw.cost[project.id] = f.costs.total;

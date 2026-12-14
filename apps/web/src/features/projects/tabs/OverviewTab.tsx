@@ -29,7 +29,7 @@ export function OverviewTab({
 }: {
   project: Project;
   perf: ProjectPerformance;
-  /** Budget left (Admin, Lead, Site Lead); null for roles that may not see it. */
+  /** Expense budget left (Lead, Site Lead; Admin has it in the Expenses consumed card); null for roles that may not see it. */
   budget?: BudgetLeft | null;
   settings: AppSettings;
   showFinance: boolean;
@@ -85,12 +85,12 @@ export function OverviewTab({
           sub={p.consumedManDays ? `${formatPct(idleShare, 0)} of consumed` : undefined}
           onClick={() => onExplain("idle")}
         />
-        {budget && (
+        {budget && !showDetail && (
           <KpiCard
-            label="Budget left"
+            label="Expense budget left"
             value={budget.budget > 0 ? formatINRShort(budget.left) : "—"}
             health={budgetLeftHealth(budget, p.progress)}
-            sub={budget.budget > 0 ? `of ${formatINRShort(budget.budget)} budget · ${formatPct(budget.usedPct, 0)} used` : "No budgeted total cost set"}
+            sub={budget.budget > 0 ? `of ${formatINRShort(budget.budget)} allotted · ${formatPct(budget.usedPct, 0)} used` : "No expense budget allotted"}
           />
         )}
         {showDetail && (

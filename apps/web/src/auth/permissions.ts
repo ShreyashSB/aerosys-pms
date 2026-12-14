@@ -33,7 +33,7 @@ export type Permission =
   | "attendance.track" // the attendance tracker page: see and mark who was present, where and when
   | "history.view" // the change history: who changed what, and when
   | "user.manage" // logins: create them, change roles, reset passwords, switch them off (Admin only)
-  | "budget.view" // each project's budget left (budgeted total cost less cost to date): Admin, Lead, Site Lead
+  | "budget.view" // each project's expense budget left (allotted expenses less expenses to date): Admin, Lead, Site Lead
   | "leave.manage" // record and remove leave on the planning page
   | "settings.manage";
 

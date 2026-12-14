@@ -31,11 +31,11 @@ const TONE: Record<DeadlineKey, { row: string; badge: "danger" | "warning" | "ne
 };
 
 function BudgetText({ b }: { b: BudgetLeft }) {
-  if (b.budget <= 0) return <span className="text-xs text-muted-foreground">No budget set</span>;
+  if (b.budget <= 0) return <span className="text-xs text-muted-foreground">No expense budget allotted</span>;
   const over = b.left < 0;
   return (
     <span className={cn("text-xs tabular", over ? "font-medium text-danger" : "text-muted-foreground")}>
-      {over ? `${formatINRShort(-b.left)} over budget` : `${formatINRShort(b.left)} budget left`} · {formatPct(b.usedPct, 0)} used
+      {over ? `${formatINRShort(-b.left)} over expense budget` : `${formatINRShort(b.left)} expense budget left`} · {formatPct(b.usedPct, 0)} used
     </span>
   );
 }

@@ -40,7 +40,7 @@ describe('Planning (e2e)', () => {
     projectId = (
       await admin()
         .post('/api/projects')
-        .send({ name: `Planning site ${run}`, clientName: `Client ${run}`, site: `Site ${run}`, projectType: 'Commissioning', managerId: adminId, contractValue: 500000, estimatedCost: 400000, allottedManDays: 50, startDate: '2026-01-01', endDate: '2026-12-31', status: 'active' })
+        .send({ name: `Planning site ${run}`, clientName: `Client ${run}`, site: `Site ${run}`, projectType: 'Commissioning', managerId: adminId, contractValue: 500000, estimatedCost: 400000, allottedExpenses: 60000, allottedManDays: 50, startDate: '2026-01-01', endDate: '2026-12-31', status: 'active' })
         .expect(201)
     ).body.id as string;
     await admin().post(`/api/projects/${projectId}/assignments`).send({ employeeId: siteLeadId, role: 'Site Engineer', allocation: 100, startDate: '2026-01-01' }).expect(201);
@@ -90,13 +90,13 @@ describe('Planning (e2e)', () => {
     expect(mine.every((l) => l.employeeId !== tech)).toBe(true);
   });
 
-  it('gives budget left to Admin, Lead and Site Lead, but not to HR or Accounts', async () => {
-    const budgetOf = async (who: Api) => ((await who().get('/api/figures').expect(200)).body.budgets as Record<string, { budget: number; left: number }> | null)?.[projectId];
-    expect((await budgetOf(admin))?.budget).toBe(400000);
-    expect((await budgetOf(lead))?.budget).toBe(400000);
+  it('gives the expense budget left to Admin, Lead and Site Lead, but not to HR or Accounts', async () => {
+    const budgetOf = async (who: Api) => ((await who().get('/api/figures').expect(200)).body.budgets as Record<string, { budget: number; left: number; spent: number }> | null)?.[projectId];
+    expect((await budgetOf(admin))?.budget).toBe(60000);
+    expect((await budgetOf(lead))?.budget).toBe(60000);
     const site = await budgetOf(siteLead);
-    expect(site?.budget).toBe(400000);
-    expect(site!.left).toBeLessThanOrEqual(400000);
+    expect(site?.budget).toBe(60000);
+    expect(site!.left).toBe(60000 - site!.spent);
     expect(await budgetOf(hr)).toBeUndefined();
     expect(await budgetOf(accounts)).toBeUndefined();
   });

@@ -109,7 +109,7 @@ export const TONE_CLASSES: Record<Tone, { text: string; bg: string; border: stri
 };
 
 /**
- * Budget left (budgeted total cost less cost to date), as Admin, Lead and Site Lead see it in project health.
+ * Expense budget left (allotted expenses less expenses to date), as Admin, Lead and Site Lead see it in project health.
  * Kept simple on purpose: over budget is red; amber when 90% is used, or when the share used runs 20 points or
  * more ahead of progress.
  */
