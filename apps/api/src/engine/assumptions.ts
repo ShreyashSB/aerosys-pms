@@ -251,7 +251,7 @@ export const HEALTH_THRESHOLDS = {
 
 export const DEFAULT_SETTINGS: AppSettings = {
   companyName: "Aerosys HVAC Solutions Pvt Ltd",
-  deadlineAlertDays: 14,
+  deadlineAlertDays: 15,
   hoursPerManDay: 8,
   projectionMethod: "performance",
   targetMarginPct: 20,

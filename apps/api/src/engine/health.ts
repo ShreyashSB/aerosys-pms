@@ -107,3 +107,16 @@ export const TONE_CLASSES: Record<Tone, { text: string; bg: string; border: stri
   bad: { text: "text-danger", bg: "bg-danger-soft", border: "border-l-danger", dot: "bg-danger" },
   neutral: { text: "text-muted-foreground", bg: "bg-muted", border: "border-l-border", dot: "bg-muted-foreground" },
 };
+
+/**
+ * Budget left (budgeted total cost less cost to date), as Admin, Lead and Site Lead see it in project health.
+ * Kept simple on purpose: over budget is red; amber when 90% is used, or when the share used runs 20 points or
+ * more ahead of progress.
+ */
+export function budgetLeftHealth(b: { budget: number; left: number; usedPct: number }, progress: number): Health {
+  if (b.budget <= 0) return neutral("No budget set");
+  if (b.left < 0) return { tone: "bad", label: "Over budget" };
+  if (b.usedPct >= 90) return { tone: "warn", label: "Nearly used" };
+  if (b.usedPct - progress * 100 >= 20) return { tone: "warn", label: "Ahead of progress" };
+  return { tone: "good", label: "Within budget" };
+}

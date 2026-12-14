@@ -26,4 +26,5 @@ export const {
   billService,
   historyService,
   attendanceService,
+  leaveService,
 } = source;

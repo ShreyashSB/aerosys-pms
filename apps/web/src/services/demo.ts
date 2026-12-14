@@ -13,3 +13,4 @@ export { reviewService } from "./reviewService";
 export { billService } from "./billService";
 export { historyService } from "./historyService";
 export { attendanceService } from "./attendanceService";
+export { leaveService } from "./leaveService";

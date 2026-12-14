@@ -104,7 +104,7 @@ export function useAppData() {
     const figures: Figures | null = USE_API
       ? (figuresQ.data ?? null)
       : user
-        ? computeFigures(p, index, settings, { level: financeLevel(user.role), shares: can(user.role, "manpower.share"), today: todayISO() })
+        ? computeFigures(p, index, settings, { level: financeLevel(user.role), shares: can(user.role, "manpower.share"), today: todayISO(), budgets: can(user.role, "budget.view") })
         : null;
     const perf = new Map<string, ProjectPerformance>(Object.entries(figures?.perf ?? {}));
     const health = new Map<string, Health>(Object.entries(figures?.health ?? {}));
@@ -138,6 +138,8 @@ export function useAppData() {
       weekly: figures?.weekly ?? [],
       /** Each project's share of the portfolio's manpower cost, cost and revenue, in % (HR and Admin). */
       shares: figures?.shares ?? null,
+      /** Budget left per project (Admin, Lead, Site Lead). */
+      budgets: new Map(Object.entries(figures?.budgets ?? {})),
       employeeById: new Map(e.map((x) => [x.id, x])),
       projectById: new Map(p.map((x) => [x.id, x])),
       instrumentById: new Map((instruments.data ?? []).map((x) => [x.id, x])),

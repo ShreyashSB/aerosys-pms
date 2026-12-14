@@ -7,6 +7,7 @@ import type { Permission } from "@/auth/permissions";
 import { pageImports } from "@/pages/pageImports";
 const LoginPage = lazy(() => pageImports.login().then((m) => ({ default: m.LoginPage })));
 const DashboardPage = lazy(() => pageImports.dashboard().then((m) => ({ default: m.DashboardPage })));
+const PlanningPage = lazy(() => pageImports.planning().then((m) => ({ default: m.PlanningPage })));
 const ProjectsPage = lazy(() => pageImports.projects().then((m) => ({ default: m.ProjectsPage })));
 const ProjectDetailPage = lazy(() => pageImports.projectDetail().then((m) => ({ default: m.ProjectDetailPage })));
 const EngineersPage = lazy(() => pageImports.engineers().then((m) => ({ default: m.EngineersPage })));
@@ -33,6 +34,7 @@ export function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route element={<AppShell />}>
           <Route index element={<DashboardPage />} />
+          <Route path="planning" element={<PlanningPage />} />
           <Route path="projects" element={<ProjectsPage />} />
           <Route path="projects/:id" element={<ProjectDetailPage />} />
           <Route path="engineers" element={<Guard permission="engineer.view"><EngineersPage /></Guard>} />

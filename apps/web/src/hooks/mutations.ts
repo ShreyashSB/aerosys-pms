@@ -15,6 +15,7 @@ import {
   reviewService,
   billService,
   attendanceService,
+  leaveService,
 } from "@/services";
 import type { DailyLogInput } from "@/services/dailyLogService";
 import { LoginSetupError } from "@/services/api";
@@ -132,6 +133,14 @@ export const useSaveAttendanceDay = () =>
       attendanceService.saveDay(date, marks, clear, actorId),
     [qk.siteAttendance],
   );
+
+// Leave (planning page) -----------------------------------------------------
+export const useCreateLeave = () =>
+  useServiceMutation(
+    ({ input, actorId }: { input: Parameters<typeof leaveService.create>[0]; actorId: string }) => leaveService.create(input, actorId),
+    [qk.leaves],
+  );
+export const useDeleteLeave = () => useServiceMutation((id: string) => leaveService.remove(id), [qk.leaves]);
 
 // Documents ------------------------------------------------------------------
 export const useUploadDocument = () =>

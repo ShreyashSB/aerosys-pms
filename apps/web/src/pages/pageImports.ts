@@ -5,6 +5,7 @@
 export const pageImports = {
   login: () => import("@/pages/LoginPage"),
   dashboard: () => import("@/pages/DashboardPage"),
+  planning: () => import("@/pages/PlanningPage"),
   projects: () => import("@/pages/ProjectsPage"),
   projectDetail: () => import("@/pages/ProjectDetailPage"),
   engineers: () => import("@/pages/EngineersPage"),

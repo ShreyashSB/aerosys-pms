@@ -12,7 +12,7 @@
 import type { AuditChange, AuditEntity, AuditEntry, ProjectInstrument, Role } from "@/types/models";
 import type { Database } from "./seed";
 import { addDays } from "@/lib/dates";
-import { marksOf } from "./demoMarks";
+import { leavesOf, marksOf } from "./demoMarks";
 
 const STORAGE_KEY = "aerosys.history.v1";
 const SESSION_KEY = "aerosys.session.userId";
@@ -130,6 +130,16 @@ const TRACKED: Tracked[] = [
       const item = d.boqItems.find((b) => b.id === x.boqItemId);
       const itemLabel = item ? `${item.srNo} · ${short(item.description, 40)}` : "BOQ item";
       return { label: `${itemLabel} on ${x.date}`, projectId: x.projectId, values: { boqItem: itemLabel, date: x.date, qty: x.qty, remarks: x.remarks } };
+    },
+  },
+  {
+    entity: "leave",
+    rows: (d) => byId(leavesOf(d)),
+    snap(d, id) {
+      const l = leavesOf(d).find((x) => x.id === id);
+      if (!l) return null;
+      const name = empName(d, l.employeeId) ?? "Employee";
+      return { label: `Leave · ${name}`, projectId: null, values: { employee: name, from: l.fromDate, to: l.toDate, note: l.note } };
     },
   },
   {

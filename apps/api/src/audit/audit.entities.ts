@@ -12,6 +12,7 @@ import {
   expenses,
   instrumentDeployments,
   instruments,
+  leaves,
   projectBills,
   projectCosts,
   projectDocuments,
@@ -101,6 +102,7 @@ export const AUDIT_ENTITIES = {
         joiningDate: e.joiningDate,
         status: e.status,
         isSiteEngineer: e.isSiteEngineer,
+        workType: e.workType,
         baseLocation: e.baseCity ? [e.baseCity, e.baseState, e.baseCountry].filter(Boolean).join(', ') : e.baseLocation,
       },
     };
@@ -337,6 +339,19 @@ export const AUDIT_ENTITIES = {
     const values: Record<string, unknown> = {};
     for (const r of rows) values[`Attendance · ${r.name}`] = markText(r);
     return { label: `Attendance tracker, ${date}`, projectId: null, values };
+  },
+
+  /** One stretch of leave for one person. */
+  async leave(db, id) {
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+    const [l] = await db.select().from(leaves).where(eq(leaves.id, id));
+    if (!l) return null;
+    const name = (await employeeName(db, l.employeeId)) ?? 'Employee';
+    return {
+      label: `Leave · ${name}`,
+      projectId: null,
+      values: { employee: name, from: l.fromDate, to: l.toDate, note: l.note },
+    };
   },
 
   async settings(db) {

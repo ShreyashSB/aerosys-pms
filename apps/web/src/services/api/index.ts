@@ -11,6 +11,7 @@ import { ApiError } from "@/api/mockDb";
 import type {
   AppNotification,
   AttendanceMark,
+  Leave,
   AppSettings,
   BoqExecution,
   BoqItem,
@@ -230,4 +231,10 @@ export const attendanceService: Service<"attendanceService"> = {
     return http.get<AttendanceMark[]>(`/api/site-attendance?${params}`);
   },
   saveDay: (date, marks, clear) => http.put<AttendanceMark[]>(`/api/site-attendance/${date}`, { marks, clear }),
+};
+
+export const leaveService: Service<"leaveService"> = {
+  list: (from, to) => http.get<Leave[]>(`/api/leaves?from=${from}&to=${to}`),
+  create: (input) => http.post<Leave>("/api/leaves", input),
+  remove: (id) => http.delete(`/api/leaves/${id}`),
 };

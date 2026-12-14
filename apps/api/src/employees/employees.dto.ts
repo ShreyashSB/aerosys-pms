@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { isoDate } from '../common/dates.js';
 
 export const DEPARTMENTS = ['Management', 'Projects', 'Engineering', 'Accounts', 'Admin', 'Service'] as const;
+export const WORK_TYPES = ['engineer', 'technician'] as const;
 export const EMPLOYEE_STATUSES = ['active', 'on_leave', 'inactive'] as const;
 
 /** Body for POST /api/employees and PUT /api/employees/:id. Mirrors the web form. */
@@ -17,6 +18,8 @@ export const EmployeeInputSchema = z.object({
   joiningDate: isoDate,
   status: z.enum(EMPLOYEE_STATUSES).default('active'),
   isSiteEngineer: z.boolean().default(false),
+  /** Engineer or technician (planning split only; costing is the same). Null for office staff. */
+  workType: z.enum(WORK_TYPES).nullish(),
   /** Old free-text base location; replaced by the city when one is picked. */
   baseLocation: z.string().trim().max(80).default(''),
   /** Picked from the built-in list; the city may also be a new town added from the dropdown. Null on older employees. */

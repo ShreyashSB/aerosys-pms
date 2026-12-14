@@ -52,6 +52,24 @@ export interface Figures {
   weekly: WeekPoint[];
   /** Each project's share of the projects shown, in % (each adds up to 100); null unless asked for. */
   shares: Shares | null;
+  /** Budget left on each project (Admin, Lead and Site Lead); null for roles that may not see it. Missing on older servers. */
+  budgets?: Record<string, BudgetLeft> | null;
+}
+
+/** A project's budgeted total cost against its cost to date, as shown in project health. */
+export interface BudgetLeft {
+  /** Budgeted total cost, as allotted by Admin. 0 when none was set. */
+  budget: number;
+  /** Total cost to date. */
+  spent: number;
+  /** budget − spent; below 0 when over budget. */
+  left: number;
+  /** spent ÷ budget in % (0 when there is no budget). */
+  usedPct: number;
+}
+
+export function budgetLeft(budget: number, spent: number): BudgetLeft {
+  return { budget: Math.round(budget), spent: Math.round(spent), left: Math.round(budget - spent), usedPct: budget > 0 ? Math.round((spent / budget) * 1000) / 10 : 0 };
 }
 
 export interface Shares {
@@ -188,15 +206,17 @@ export function computeFigures(
   projects: Project[],
   index: PerformanceIndex,
   settings: AppSettings,
-  opts: { level: FinanceLevel; shares: boolean; today: string },
+  opts: { level: FinanceLevel; shares: boolean; today: string; budgets?: boolean },
 ): Figures {
   const perf: Record<string, ProjectPerformance> = {};
   const health: Record<string, Health> = {};
+  const budgets: Record<string, BudgetLeft> = {};
   const raw = { manpower: {} as Record<string, number>, cost: {} as Record<string, number>, revenue: {} as Record<string, number> };
   for (const project of projects) {
     const f = computeProjectPerformance(project, index, settings, opts.today);
     perf[project.id] = shapePerformance(f, opts.level);
     health[project.id] = overallHealth(f, shapeProject(project, opts.level), settings);
+    if (opts.budgets) budgets[project.id] = budgetLeft(project.estimatedCost, f.costs.total);
     if (project.status === "archived") continue;
     raw.manpower[project.id] = f.costs.wages;
     raw.cost[project.id] = f.costs.total;
@@ -204,5 +224,5 @@ export function computeFigures(
   }
   const shares = opts.shares ? { manpower: sharesOf(raw.manpower), cost: sharesOf(raw.cost), revenue: sharesOf(raw.revenue) } : null;
   const weekly = opts.level === "full" || opts.level === "totals" ? weeklySeries(projects, index, settings, opts.today) : [];
-  return { level: opts.level, perf, health, weekly, shares };
+  return { level: opts.level, perf, health, weekly, shares, budgets: opts.budgets ? budgets : null };
 }

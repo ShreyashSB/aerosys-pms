@@ -14,6 +14,7 @@ import {
   reviewService,
   billService,
   attendanceService,
+  leaveService,
 } from "@/services";
 import type { AttendanceQuery, User } from "@/types/models";
 
@@ -36,6 +37,7 @@ export const qk = {
   bills: ["bills"] as const,
   lookups: ["lookups"] as const,
   siteAttendance: ["siteAttendance"] as const,
+  leaves: ["leaves"] as const,
   figures: ["figures"] as const,
   notifications: (userId?: string) => ["notifications", userId] as const,
 };
@@ -60,6 +62,10 @@ export const useSettings = () => useQuery({ queryKey: qk.settings, queryFn: sett
 /** Attendance tracker marks for a date range. Not part of useAppData: only the tracker page reads them. */
 export const useAttendanceMarks = (q: AttendanceQuery) =>
   useQuery({ queryKey: [...qk.siteAttendance, q.from, q.to], queryFn: () => attendanceService.list(q), placeholderData: (prev) => prev });
+
+/** Leave overlapping a date range. Not part of useAppData: only the planning page reads it. */
+export const useLeaves = (from: string, to: string) =>
+  useQuery({ queryKey: [...qk.leaves, from, to], queryFn: () => leaveService.list(from, to), placeholderData: (prev) => prev });
 
 export const useNotifications = (user: User | null) =>
   useQuery({

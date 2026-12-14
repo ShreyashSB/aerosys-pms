@@ -5,8 +5,9 @@ import { Progress } from "@/components/ui/misc";
 import { KpiCard } from "@/components/common/KpiCard";
 import { HealthBadge } from "@/components/common/Health";
 import { CostBreakdown } from "@/features/dashboard/CostBreakdown";
-import { expenseHealth, idleHealth, manDayHealth, profitHealth, progressHealth, runningPpiHealth, TONE_CLASSES } from "@/domain/health";
+import { budgetLeftHealth, expenseHealth, idleHealth, manDayHealth, profitHealth, progressHealth, runningPpiHealth, TONE_CLASSES } from "@/domain/health";
 import type { ProjectPerformance } from "@/domain/performance";
+import type { BudgetLeft } from "@/domain/figures";
 import { formatDate, formatINR, formatINRShort, formatNumber, formatPct, formatPerMd } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { AppSettings, Project } from "@/types/models";
@@ -16,6 +17,7 @@ import { DailyActivitySummary } from "../dailylog/DailyActivitySummary";
 export function OverviewTab({
   project,
   perf: p,
+  budget,
   settings,
   showFinance,
   showDetail,
@@ -27,6 +29,8 @@ export function OverviewTab({
 }: {
   project: Project;
   perf: ProjectPerformance;
+  /** Budget left (Admin, Lead, Site Lead); null for roles that may not see it. */
+  budget?: BudgetLeft | null;
   settings: AppSettings;
   showFinance: boolean;
   /** Cost heads, expenses and budget (Admin); a Lead sees the totals. */
@@ -81,6 +85,14 @@ export function OverviewTab({
           sub={p.consumedManDays ? `${formatPct(idleShare, 0)} of consumed` : undefined}
           onClick={() => onExplain("idle")}
         />
+        {budget && (
+          <KpiCard
+            label="Budget left"
+            value={budget.budget > 0 ? formatINRShort(budget.left) : "—"}
+            health={budgetLeftHealth(budget, p.progress)}
+            sub={budget.budget > 0 ? `of ${formatINRShort(budget.budget)} budget · ${formatPct(budget.usedPct, 0)} used` : "No budgeted total cost set"}
+          />
+        )}
         {showDetail && (
           <KpiCard
             label="Expenses consumed"

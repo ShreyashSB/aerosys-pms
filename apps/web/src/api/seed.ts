@@ -24,6 +24,7 @@ import type {
   ExpenseCategory,
   IdleReason,
   Instrument,
+  Leave,
   Project,
   ProjectAssignment,
   ProjectBill,
@@ -58,9 +59,11 @@ export interface Database {
   lookups: Lookups;
   notifications: AppNotification[];
   settings: AppSettings;
+  /** Leave for the planning page; missing in demo data saved before it. */
+  leaves?: Leave[];
 }
 
-export const DB_VERSION = 11;
+export const DB_VERSION = 12;
 
 /** Deterministic PRNG so the seed is identical on every fresh load. */
 function mulberry32(seed: number) {
@@ -159,6 +162,7 @@ export function buildSeed(): Database {
       joiningDate: e[4],
       status: e[7] ?? "active",
       isSiteEngineer: e[5],
+      workType: e[5] ? (/technician/i.test(e[2]) ? "technician" : "engineer") : null,
       // Like the database migration: an exact city name becomes the picked city; "Pune HO" waits to be confirmed.
       ...(() => {
         const m = suggestCity(e[6]);
@@ -270,7 +274,7 @@ export function buildSeed(): Database {
     },
     {
       name: "Orchid IT Park Chiller Upgrade", client: "Orchid Infospace Pvt Ltd", site: "Hinjewadi Phase 2, Pune", manager: 4,
-      value: 3200000, ppi: 7000, start: -110, end: 60, status: "active", boq: "chillerRetrofit",
+      value: 3200000, ppi: 7000, start: -110, end: -3, status: "active", boq: "chillerRetrofit",
       progress: 0.74, mdFactor: 0.7, idleShare: 0.02, idleReasons: ["Approval pending"], expFactor: 0.8,
       team: [[10, "Lead Engineer"], [17, "Technician"], [28, "Technician", 15]],
       instruments: [4, 9],
@@ -722,5 +726,16 @@ export function buildSeed(): Database {
     documents,
     notifications,
     settings: { ...DEFAULT_SETTINGS },
+    // Leave for the planning page: one person off today, one planned for next week, one taken last week.
+    leaves: (
+      [
+        [26, -1, 1, "Family function"],
+        [31, 0, 0, "Unwell"],
+        [17, 6, 9, "Planned leave"],
+        [33, -9, -7, "Planned leave"],
+      ] as Array<[number, number, number, string]>
+    ).map(([emp, from, to, note], i) => ({
+      id: `lv_${i + 1}`, employeeId: E(emp), fromDate: d(from), toDate: d(to), note, recordedById: E(8), createdAt: now,
+    })),
   };
 }
