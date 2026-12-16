@@ -85,6 +85,18 @@ describe('Read scoping (e2e)', () => {
     expect(expenses.every((e) => e.employeeId === engineer.employeeId)).toBe(true);
   });
 
+  it('lets a Site Lead write daily logs on their own sites only', async () => {
+    const api = engineer.api;
+    const entry = { date: '2026-02-09', attendance: [{ employeeId: engineer.employeeId, status: 'on_site' }] };
+    const log = (await api().post(`/api/projects/${mine}/daily-logs`).send(entry).expect(201)).body;
+    expect(log.createdById).toBe(engineer.employeeId);
+    await api().put(`/api/daily-logs/${log.id}`).send({ ...entry, activities: 'Duct leak test' }).expect(200);
+    await api().post(`/api/projects/${other}/daily-logs`).send(entry).expect(403);
+    await api().put(`/api/daily-logs/${otherLogId}`).send(entry).expect(403);
+    await api().delete(`/api/daily-logs/${otherLogId}`).expect(403);
+    await api().delete(`/api/daily-logs/${log.id}`).expect(204);
+  });
+
   it('blanks money for a role without finance or rate access', async () => {
     const api = engineer.api;
     const p = (await api().get(`/api/projects/${mine}`).expect(200)).body;

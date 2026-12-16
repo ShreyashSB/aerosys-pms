@@ -8,7 +8,9 @@ import { useAppData } from "@/hooks/useAppData";
 import { useDeleteDailyLog } from "@/hooks/mutations";
 import { ATTENDANCE_LABEL, idleManDays, MAN_DAY_WEIGHT } from "@/domain/assumptions";
 import { summariseLog } from "@/domain/performance";
-import { formatDate, formatDateTime, formatINR, formatNumber } from "@/lib/format";
+import { formatDate, formatDateTime, formatINR, formatNumber, formatPct } from "@/lib/format";
+import { useCurrentUser } from "@/auth/AuthContext";
+import { can } from "@/auth/permissions";
 import { cn } from "@/lib/utils";
 import { STATUS_STYLE } from "./statusStyles";
 
@@ -30,6 +32,9 @@ export function DailyLogDetailDialog({
   const [confirm, setConfirm] = useState(false);
   const log = logId ? data.dailyLogs.find((l) => l.id === logId) : null;
   const hours = data.settings.hoursPerManDay;
+  // Without finance.view each BOQ rate arrives as the item's % share of its BOQ, so work shows as progress, not ₹.
+  const { user } = useCurrentUser();
+  const showValue = can(user.role, "finance.view");
 
   return (
     <>
@@ -40,6 +45,9 @@ export function DailyLogDetailDialog({
           const creator = data.employeeById.get(log.createdById);
           const itemById = new Map(data.boqItems.map((b) => [b.id, b]));
           const value = work.reduce((acc, x) => acc + x.qty * (itemById.get(x.boqItemId)?.rate ?? 0), 0);
+          const boqValue = data.boqItems.filter((b) => b.projectId === log.projectId).reduce((acc, b) => acc + b.contractQty * b.rate, 0);
+          /** A value as a % of the project's BOQ, which reads the same whether rates are rupees or shares. */
+          const pctOfBoq = (v: number) => (boqValue > 0 ? (v / boqValue) * 100 : 0);
           return (
             <DialogContent
               side="right"
@@ -60,7 +68,10 @@ export function DailyLogDetailDialog({
                   <Stat label="People" value={String(s.people)} />
                   <Stat label="Working MD" value={formatNumber(s.workingManDays, 1)} />
                   <Stat label="Idle MD" value={formatNumber(s.idleManDays, 1)} warn={s.idleManDays > 0} />
-                  <Stat label={showCost ? "Wages" : "Work value"} value={showCost ? formatINR(s.wages) : formatINR(value)} />
+                  <Stat
+                    label={showCost ? "Wages" : showValue ? "Work value" : "Progress"}
+                    value={showCost ? formatINR(s.wages) : showValue ? formatINR(value) : value ? `+${formatPct(pctOfBoq(value), 2)}` : "—"}
+                  />
                 </div>
 
                 <section>
@@ -100,7 +111,7 @@ export function DailyLogDetailDialog({
                         return (
                           <div key={x.id} className="flex items-center justify-between gap-2 px-3 py-2">
                             <span>{it?.srNo}. {it?.description}{x.remarks && <span className="text-xs text-muted-foreground"> · {x.remarks}</span>}</span>
-                            <span className="whitespace-nowrap tabular">{formatNumber(x.qty, 2)} {it?.uom} <span className="text-xs text-muted-foreground">· {formatINR(x.qty * (it?.rate ?? 0))}</span></span>
+                            <span className="whitespace-nowrap tabular">{formatNumber(x.qty, 2)} {it?.uom} <span className="text-xs text-muted-foreground">· {showValue ? formatINR(x.qty * (it?.rate ?? 0)) : `${formatPct(pctOfBoq(x.qty * (it?.rate ?? 0)), 2)} of BOQ`}</span></span>
                           </div>
                         );
                       })}

@@ -56,8 +56,9 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "instrument.view", "instrument.viewAll", "instrument.manage", "engineer.view", "boq.edit", "log.create", "document.upload",
     "engineer.review", "attendance.track", "report.view", "budget.view", "leave.manage", "planning.manage",
   ],
-  // Site Lead: assigned projects only; their sites' expenses, but no other money. Reviews their team.
-  site_engineer: ["instrument.view", "engineer.review", "budget.view"],
+  // Site Lead: assigned projects only; their sites' expenses, but no other money. Writes the daily logs
+  // on their sites and reviews their team.
+  site_engineer: ["instrument.view", "engineer.review", "budget.view", "log.create"],
   // Accounts: records expenses, vendor bills and client invoices; sees progress, not project totals.
   accounts: [
     "dashboard.portfolio", "project.viewAll", "project.costs.edit", "bill.manage",
@@ -83,7 +84,7 @@ export const ROLE_LABELS: Record<Role, string> = {
 export const ROLE_DESCRIPTIONS: Record<Role, string> = {
   management: "Full access: everything any other role can see or do, including logins.",
   project_manager: "All projects; team assignments, daily logs, BOQ and instruments on the projects they manage.",
-  site_engineer: "Assigned projects only: progress, budget left and instruments; no other money.",
+  site_engineer: "Assigned projects only: daily logs, progress, budget left and instruments; no other money.",
   accounts: "Records expenses, bills, invoices and project costs; financial reports.",
   hr: "Employees, their rates and base locations, and attendance. No project money.",
 };

@@ -72,7 +72,6 @@ export function ProjectDetailPage() {
   const showCosts = showDetail || can(user.role, "finance.people");
   const open = project.status === "active" || project.status === "on_hold";
   const canEdit = can(user.role, "project.edit") && isManager;
-  const canLog = can(user.role, "log.create") && isManager && open;
   const canEditBoq = can(user.role, "boq.edit") && isManager && project.status !== "archived";
   const canAddExpense = can(user.role, "expense.create") && open;
   // Accounts on any project; Management and a project's own PM through canManageProject.
@@ -80,6 +79,8 @@ export function ProjectDetailPage() {
   // Closing a project prompts its manager to review the team (the edit form sends ?review=1).
   // A Site Lead reviews the team on their own (assigned) projects; a Lead on the projects they manage.
   const onTeam = !can(user.role, "project.viewAll") && data.scopedProjectIds.has(project.id);
+  // Daily logs: Admin, the project's Lead, and Site Leads on the sites they are assigned to.
+  const canLog = can(user.role, "log.create") && (isManager || onTeam) && open;
   const canReview = can(user.role, "engineer.review") && (isManager || onTeam) && project.status === "completed";
   const unreviewed = canReview ? projectTeam(project, data, user.employeeId).filter((m) => !m.review).length : 0;
   const reviewDialogOpen = canReview && (reviewOpen || params.get("review") === "1");

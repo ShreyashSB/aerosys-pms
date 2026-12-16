@@ -35,6 +35,8 @@ export function DailyLogFormDialog({
   const data = useAppData();
   const save = useSaveDailyLog();
   const showCost = can(user.role, "rates.view");
+  // Without finance.view the API sends each BOQ rate as the item's % share of the BOQ, so the work counts as progress, not ₹.
+  const showValue = can(user.role, "finance.view");
   const hours = data.settings.hoursPerManDay;
 
   const [date, setDate] = useState(todayISO());
@@ -147,7 +149,7 @@ export function DailyLogFormDialog({
       {
         onSuccess: () => {
           toast.success(log ? "Daily log updated" : "Daily log saved", {
-            description: `${formatNumber(summary.manDays, 1)} MD${summary.idleManDays ? ` (${formatNumber(summary.idleManDays, 1)} idle)` : ""}${workValue ? ` · ${formatINR(workValue)} executed` : ""} — project KPIs updated.`,
+            description: `${formatNumber(summary.manDays, 1)} MD${summary.idleManDays ? ` (${formatNumber(summary.idleManDays, 1)} idle)` : ""}${workValue ? ` · ${showValue ? `${formatINR(workValue)} executed` : `+${formatPct((workValue / boqValue) * 100, 2)} progress`}` : ""} — project KPIs updated.`,
           });
           onOpenChange(false);
         },
@@ -178,7 +180,11 @@ export function DailyLogFormDialog({
             <div className="grid grid-cols-3 gap-2 rounded-lg border bg-primary-soft/40 p-3 text-center sm:col-span-2">
               <Preview label="Man-days" value={formatNumber(summary.manDays, 1)} />
               <Preview label="Idle MD" value={formatNumber(summary.idleManDays, 1)} warn={summary.idleManDays > 0} />
-              <Preview label="Work value" value={workValue ? formatINR(workValue) : "—"} sub={boqValue && workValue ? `+${formatPct((workValue / boqValue) * 100, 2)} progress` : undefined} />
+              {showValue ? (
+                <Preview label="Work value" value={workValue ? formatINR(workValue) : "—"} sub={boqValue && workValue ? `+${formatPct((workValue / boqValue) * 100, 2)} progress` : undefined} />
+              ) : (
+                <Preview label="Progress" value={boqValue && workValue ? `+${formatPct((workValue / boqValue) * 100, 2)}` : "—"} />
+              )}
             </div>
           </div>
 
