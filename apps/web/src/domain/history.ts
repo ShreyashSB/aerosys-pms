@@ -23,6 +23,8 @@ export const ENTITY_LABELS: Record<AuditEntity, string> = {
   reviews: "Engineer reviews",
   site_attendance: "Attendance tracker",
   leave: "Leave",
+  project_plan: "Planning details",
+  week_plan: "Week plan",
   settings: "Settings",
 };
 
@@ -113,6 +115,13 @@ const FIELD_LABELS: Record<string, string> = {
   from: "From",
   to: "To",
   note: "Note",
+  stage: "Stage",
+  comment: "Comment",
+  needEngineers: "Engineers needed",
+  needTechnicians: "Technicians needed",
+  needInstruments: "Instruments needed",
+  budgetChecked: "Budget checked",
+  scopeChecked: "Scope of work checked",
 };
 
 const MONEY = new Set(["dailyCost", "contractValue", "estimatedCost", "allottedExpenses", "operationalCostPerManDay", "daPerDay", "rate", "amount", "assetValue"]);
@@ -121,6 +130,9 @@ const PERCENT = new Set(["allocation", "targetMarginPct", "operationCostPct"]);
 const VALUE_LABELS: Record<string, string> = {
   engineer: "Engineer",
   technician: "Technician",
+  enquiry: "Enquiry",
+  tender: "Tender",
+  confirmed: "Confirmed",
   active: "Active",
   on_leave: "On leave",
   inactive: "Inactive",
@@ -190,6 +202,8 @@ export const ENTITY_ORDER: AuditEntity[] = [
   "reviews",
   "site_attendance",
   "leave",
+  "project_plan",
+  "week_plan",
   "settings",
   "login",
   "client",

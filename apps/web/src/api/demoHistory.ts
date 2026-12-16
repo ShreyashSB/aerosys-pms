@@ -12,7 +12,7 @@
 import type { AuditChange, AuditEntity, AuditEntry, ProjectInstrument, Role } from "@/types/models";
 import type { Database } from "./seed";
 import { addDays } from "@/lib/dates";
-import { leavesOf, marksOf } from "./demoMarks";
+import { leavesOf, marksOf, plansOf, weeksOf } from "./demoMarks";
 
 const STORAGE_KEY = "aerosys.history.v1";
 const SESSION_KEY = "aerosys.session.userId";
@@ -140,6 +140,33 @@ const TRACKED: Tracked[] = [
       if (!l) return null;
       const name = empName(d, l.employeeId) ?? "Employee";
       return { label: `Leave · ${name}`, projectId: null, values: { employee: name, from: l.fromDate, to: l.toDate, note: l.note } };
+    },
+  },
+  {
+    entity: "project_plan",
+    rows: (d) => plansOf(d).map((p) => ({ id: p.projectId, sig: JSON.stringify(p) })),
+    snap(d, id) {
+      const p = plansOf(d).find((x) => x.projectId === id);
+      if (!p) return null;
+      const { projectId: _p, updatedById: _u, updatedAt: _a, ...values } = p;
+      return { label: "Planning details", projectId: id, values };
+    },
+  },
+  {
+    // One entry per week; the id is the Monday.
+    entity: "week_plan",
+    rows(d) {
+      const weeks = new Map<string, unknown[]>();
+      for (const w of weeksOf(d)) weeks.set(w.weekStart, [...(weeks.get(w.weekStart) ?? []), [w.employeeId, w.projectId, w.otherSite, w.note]]);
+      return [...weeks].map(([id, rows]) => ({ id, sig: JSON.stringify(rows.sort()) }));
+    },
+    snap(d, week) {
+      const rows = weeksOf(d).filter((w) => w.weekStart === week);
+      if (rows.length === 0) return null;
+      const values: Record<string, unknown> = {};
+      for (const w of rows.map((w) => ({ w, name: empName(d, w.employeeId) ?? "Unknown" })).sort((a, b) => a.name.localeCompare(b.name)))
+        values[`Week plan · ${w.name}`] = [d.projects.find((p) => p.id === w.w.projectId)?.code ?? w.w.otherSite, w.w.note].filter(Boolean).join(" · ");
+      return { label: `Week plan, week of ${week}`, projectId: null, values };
     },
   },
   {

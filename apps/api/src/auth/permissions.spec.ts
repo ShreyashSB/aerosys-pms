@@ -16,6 +16,10 @@ describe('permissions', () => {
     expect(ROLES.filter((r) => can(r, 'budget.view'))).toEqual(['management', 'project_manager', 'site_engineer']);
   });
 
+  it('lets Admin and Lead plan future projects and weeks', () => {
+    expect(ROLES.filter((r) => can(r, 'planning.manage'))).toEqual(['management', 'project_manager']);
+  });
+
   it('lets Admin, Lead and HR record leave', () => {
     expect(ROLES.filter((r) => can(r, 'leave.manage'))).toEqual(['management', 'project_manager', 'hr']);
   });

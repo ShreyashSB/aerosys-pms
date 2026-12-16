@@ -25,6 +25,8 @@ import type {
   IdleReason,
   Instrument,
   Leave,
+  ProjectPlan,
+  WeekPlanEntry,
   Project,
   ProjectAssignment,
   ProjectBill,
@@ -61,9 +63,12 @@ export interface Database {
   settings: AppSettings;
   /** Leave for the planning page; missing in demo data saved before it. */
   leaves?: Leave[];
+  /** Planning details of future projects, and the week-wise plan; missing in older demo data. */
+  projectPlans?: ProjectPlan[];
+  weekPlans?: WeekPlanEntry[];
 }
 
-export const DB_VERSION = 12;
+export const DB_VERSION = 13;
 
 /** Deterministic PRNG so the seed is identical on every fresh load. */
 function mulberry32(seed: number) {
@@ -737,5 +742,20 @@ export function buildSeed(): Database {
     ).map(([emp, from, to, note], i) => ({
       id: `lv_${i + 1}`, employeeId: E(emp), fromDate: d(from), toDate: d(to), note, recordedById: E(8), createdAt: now,
     })),
+    // The two Planning projects: one confirmed and checked, one still at tender.
+    projectPlans: [
+      { projectId: "prj_11", stage: "confirmed", comment: "PO expected this week. Needs a precision-cooling lead.", needEngineers: 4, needTechnicians: 3, needInstruments: 3, budgetChecked: true, scopeChecked: true, updatedById: E(1), updatedAt: now },
+      { projectId: "prj_12", stage: "tender", comment: "Tender submitted; client meeting after the 20th.", needEngineers: 2, needTechnicians: 4, needInstruments: 2, budgetChecked: true, scopeChecked: false, updatedById: E(1), updatedAt: now },
+    ],
+    // This week's plan for a few people (the rest are planned on the page).
+    weekPlans: (() => {
+      const monday = d(-((parseISODate(T).getDay() + 6) % 7));
+      return (
+        [
+          [9, "prj_1", ""], [12, "prj_1", ""], [10, "prj_2", ""], [13, "prj_3", ""], [11, "prj_4", ""], [16, "prj_5", ""],
+          [22, "prj_6", ""], [19, "prj_6", ""], [20, null, "Head office"], [32, "prj_11", ""],
+        ] as Array<[number, string | null, string]>
+      ).map(([emp, projectId, otherSite], i) => ({ id: `wp_${i + 1}`, weekStart: monday, employeeId: E(emp), projectId, otherSite, note: "", recordedById: E(3), updatedAt: now }));
+    })(),
   };
 }
