@@ -67,8 +67,9 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     'instrument.view', 'instrument.viewAll', 'instrument.manage', 'engineer.view', 'boq.edit', 'log.create', 'document.upload',
     'engineer.review', 'attendance.track', 'report.view', 'budget.view', 'leave.manage', 'planning.manage',
   ],
-  // Site Lead: assigned projects only; their sites' expenses, but no other money. Reviews their team.
-  site_engineer: ['instrument.view', 'engineer.review', 'budget.view'],
+  // Site Lead: assigned projects only; their sites' expenses, but no other money. Writes the daily logs
+  // on their sites and reviews their team.
+  site_engineer: ['instrument.view', 'engineer.review', 'budget.view', 'log.create'],
   // Accounts: records expenses, vendor bills and client invoices; sees progress, not project totals.
   accounts: [
     'dashboard.portfolio', 'project.viewAll', 'project.costs.edit', 'bill.manage',

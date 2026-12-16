@@ -8,8 +8,8 @@ describe('permissions', () => {
     expect(sorted(ROLE_PERMISSIONS)).toEqual(sorted(WEB_ROLE_PERMISSIONS));
   });
 
-  it('gives a Site Lead only their instruments and budget left, and no project-wide view or other money', () => {
-    expect(ROLE_PERMISSIONS.site_engineer).toEqual(['instrument.view', 'engineer.review', 'budget.view']);
+  it('gives a Site Lead their instruments, budget left and daily logs, and no project-wide view or other money', () => {
+    expect(ROLE_PERMISSIONS.site_engineer).toEqual(['instrument.view', 'engineer.review', 'budget.view', 'log.create']);
   });
 
   it('shows the budget left to Admin, Lead and Site Lead only (Shreyash, 14 Dec 2026)', () => {
